@@ -1,116 +1,173 @@
-// ============================================
-// sw.js — Service Worker NJ Cabuçu (v7 - CORRIGIDO)
-// ============================================
-const CACHE_VERSION = 'nj-cabucu-v7';
-const STATIC_CACHE  = `${CACHE_VERSION}-static`;
-const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
-// URLs para pré-cache. Mantenha leve — ícones críticos apenas.
-const PRECACHE_URLS = [
+// ============================================
+// SERVICE WORKER - NJ Cabuçu
+// ============================================
+// - Cache de recursos estáticos
+// - Push notifications
+// - Notification click handler
+// ============================================
+
+const CACHE_NAME = 'nj-cabucu-v1';
+const URLS_PARA_CACHEAR = [
     '/',
     '/index.html',
-    '/login.html',
-    '/icons/icon-72x72.png',
-    '/icons/icon-96x96.png',
+    '/admin.html',
+    '/departamento.html',
+    '/manifest.json',
     '/icons/icon-192x192.png',
-    '/icons/icon-512x512.png'
+    '/icons/icon-512x512.png',
+    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+    'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&display=swap'
 ];
 
-// ===== INSTALL: pré-cacheia recursos essenciais =====
-self.addEventListener('install', event => {
-    console.log('📦 SW v7: instalando...');
-    self.skipWaiting(); // ativa imediatamente
+// ===== INSTALL: cacheia recursos =====
+self.addEventListener('install', (event) => {
+    console.log('✅ SW instalando...');
     event.waitUntil(
-        caches.open(STATIC_CACHE)
-            .then(cache =>
-                Promise.allSettled(
-                    PRECACHE_URLS.map(url =>
-                        fetch(url, { cache: 'no-store' })
-                            .then(res => {
-                                if (res && res.ok) {
-                                    return cache.put(url, res);
-                                }
-                            })
-                            .catch(err => console.warn('⚠️ falha pré-cache:', url, err.message))
-                    )
-                )
-            )
+        caches.open(CACHE_NAME)
+            .then(cache => cache.addAll(URLS_PARA_CACHEAR).catch(() => {}))
+            .then(() => self.skipWaiting())
     );
 });
 
 // ===== ACTIVATE: limpa caches antigos =====
-self.addEventListener('activate', event => {
-    console.log('✅ SW v7: ativado');
+self.addEventListener('activate', (event) => {
+    console.log('✅ SW ativado');
     event.waitUntil(
-        caches.keys()
-            .then(keys =>
-                Promise.all(
-                    keys
-                        .filter(k => k !== STATIC_CACHE && k !== RUNTIME_CACHE)
-                        .map(k => {
-                            console.log('🗑️ removendo cache antigo:', k);
-                            return caches.delete(k);
-                        })
-                )
+        caches.keys().then(cacheNames =>
+            Promise.all(
+                cacheNames
+                    .filter(name => name !== CACHE_NAME)
+                    .map(name => caches.delete(name))
             )
-            .then(() => self.clients.claim())
+        ).then(() => self.clients.claim())
     );
 });
 
-// ===== FETCH: estratégias de cache =====
-self.addEventListener('fetch', event => {
-    const req = event.request;
-    const url = new URL(req.url);
+// ===== FETCH: cache-first pra recursos, network-first pra API =====
+self.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url);
 
-    // SÓ cacheia GET
-    if (req.method !== 'GET') return;
+    // Não intercepta requisições POST/PUT/DELETE (só GET)
+    if (event.request.method !== 'GET') return;
 
-    // Ignora chamadas de API (sempre rede fresca)
+    // Não intercepta API (precisa sempre ir pro servidor)
     if (url.pathname.startsWith('/api/')) return;
 
-    // Ignora domínios externos (CDNs, etc)
-    if (url.origin !== self.location.origin) return;
+    // Não interceptacheckout/overlays
+    if (url.pathname.includes('checkout') || url.pathname.includes('bible')) return;
 
-    // Ignora requests do próprio service worker e manifest
-    if (url.pathname === '/sw.js' || url.pathname === '/manifest.json') return;
-
-    // Navegação (HTML): network-first com fallback para cache
-    if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
-        event.respondWith(
-            fetch(req)
-                .then(res => {
-                    const copy = res.clone();
-                    caches.open(RUNTIME_CACHE)
-                        .then(c => c.put(req, copy))
-                        .catch(() => {});
-                    return res;
-                })
-                .catch(() =>
-                    caches.match(req).then(r => r || caches.match('/index.html'))
-                )
-        );
-        return;
-    }
-
-    // Outros assets (imagens, css, js, fontes): cache-first com fallback
+    // Cache-first para recursos estáticos
     event.respondWith(
-        caches.match(req).then(cached => {
+        caches.match(event.request).then(cached => {
             if (cached) return cached;
-            return fetch(req)
-                .then(res => {
-                    if (!res || res.status !== 200 || res.type === 'opaque') return res;
-                    const copy = res.clone();
-                    caches.open(RUNTIME_CACHE)
-                        .then(c => c.put(req, copy))
-                        .catch(() => {});
-                    return res;
-                })
-                .catch(() => cached);
+            return fetch(event.request).then(response => {
+                // Cacheia apenas respostas OK
+                if (response.ok && response.type === 'basic') {
+                    const responseClone = response.clone();
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(event.request, responseClone).catch(() => {});
+                    });
+                }
+                return response;
+            }).catch(() => cached);
         })
     );
 });
 
-// ===== MESSAGE: permite pular a espera =====
-self.addEventListener('message', event => {
-    if (event.data === 'SKIP_WAITING') self.skipWaiting();
+// ===== PUSH: recebe notificação push e mostra =====
+self.addEventListener('push', (event) => {
+    console.log('📩 Push recebido');
+    let data = { title: 'NJ Cabuçu', body: 'Nova notificação' };
+
+    try {
+        if (event.data) {
+            data = JSON.parse(event.data.text());
+        }
+    } catch (e) {
+        // Se não for JSON, trata como texto
+        if (event.data) {
+            data.body = event.data.text();
+        }
+    }
+
+    const options = {
+        body: data.body || '',
+        icon: data.icon || '/icons/icon-192x192.png',
+        badge: data.badge || '/icons/icon-72x72.png',
+        vibrate: [100, 50, 100],
+        data: data.data || {},
+        requireInteraction: false,
+        tag: data.tag || 'nj-cabucu-notification',
+        renotify: true
+    };
+
+    event.waitUntil(
+        self.registration.showNotification(data.title || 'NJ Cabuçu', options)
+    );
 });
+
+// ===== NOTIFICATION CLICK: abre o site quando clicar =====
+self.addEventListener('notificationclick', (event) => {
+    console.log('👆 Clique na notificação');
+    event.notification.close();
+
+    const targetUrl = (event.notification.data && event.notification.data.url)
+        ? event.notification.data.url
+        : '/';
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+            // Se já tem uma aba aberta, foca nela e navega
+            for (const client of clientList) {
+                if (client.url.includes(targetUrl) && 'focus' in client) {
+                    return client.focus();
+                }
+            }
+            // Senão, abre nova aba
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
+    );
+});
+
+// ===== PUSH SUBSCRIPTION CHANGE: renova subscription quando expira =====
+self.addEventListener('pushsubscriptionchange', (event) => {
+    console.log('🔄 Subscription renovada');
+    event.waitUntil(
+        Promise.all([
+            fetch('/api/push/unsubscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endpoint: event.oldSubscription ? event.oldSubscription.endpoint : '' })
+            }).catch(() => {}),
+            self.registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(
+                    // VAPID public key será setada dinamicamente quando o cliente se inscreve
+                    // Aqui usamos uma chave fixa - atualize se necessário
+                    'BP19kizwimK4dA4cqkh4tEjLBqiL9KkEp-PmpeEJ41vlRqlqOt3ZTnJ_Hb22LmtBlrrhMZGGcnBnvDa-tGiZQSA'
+                )
+            }).then(subscription => {
+                return fetch('/api/push/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(subscription)
+                });
+            })
+        ])
+    );
+});
+
+// Helper: converte base64url para Uint8Array (necessário para applicationServerKey)
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}

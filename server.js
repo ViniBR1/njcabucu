@@ -1,4 +1,5 @@
 
+
 // ============================================
 // ===== NJ CABUÇU - SERVIDOR COMPLETO =====
 // ============================================
@@ -16,6 +17,105 @@ const path = require('path');
 const fs = require('fs');
 const { MercadoPagoConfig, Payment } = require('mercadopago');
 const nodemailer = require('nodemailer');
+
+// ============================================
+// ===== WEB PUSH (notificações PWA) =====
+// ============================================
+let webpush = null;
+try {
+    webpush = require('web-push');
+    // VAPID keys - geradas uma vez. Substitua por env vars se quiser gerar outras.
+    const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BP19kizwimK4dA4cqkh4tEjLBqiL9KkEp-PmpeEJ41vlRqlqOt3ZTnJ_Hb22LmtBlrrhMZGGcnBnvDa-tGiZQSA';
+    const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || 'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgcTtoD8prBKmqgKrFX3e01WjvnQ7cwhqs7F3Qj5rbfX-hRANCAAT9fZIs8IpiuHQOHKpIeLRIywaoi_SpBKfj5qXhCeNb5Uapajrd2U5yfx29ti5rQZa64TGRhnJwZ7w2vrRomUEg';
+
+    webpush.setVapidDetails(
+        'mailto:contato@igrejanjcabucu.com',
+        VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY
+    );
+    console.log('✅ Web Push configurado');
+} catch (e) {
+    console.log('⚠️ web-push não instalado. Notificações push desativadas. Rode: npm install web-push');
+}
+
+// Função helper: envia notificação push para UM usuário específico
+async function enviarPushParaUsuario(userId, titulo, corpo, dadosExtra = {}) {
+    if (!webpush) {
+        console.log('⚠️ web-push não configurado - pulando notificação');
+        return { enviados: 0, motivo: 'web-push_nao_instalado' };
+    }
+    try {
+        const subs = await sql`SELECT * FROM push_subscriptions WHERE user_id = ${userId}`;
+        if (!subs.length) return { enviados: 0, motivo: 'sem_inscricao' };
+
+        const payload = JSON.stringify({
+            title: titulo,
+            body: corpo,
+            icon: '/icons/icon-192x192.png',
+            badge: '/icons/icon-72x72.png',
+            data: dadosExtra
+        });
+
+        let enviados = 0;
+        for (const sub of subs) {
+            try {
+                const subscription = {
+                    endpoint: sub.endpoint,
+                    keys: { p256dh: sub.p256dh, auth: sub.auth }
+                };
+                await webpush.sendNotification(subscription, payload);
+                enviados++;
+            } catch (err) {
+                // Se a subscription expirou ou foi removida, apaga do banco
+                if (err.statusCode === 404 || err.statusCode === 410) {
+                    await sql`DELETE FROM push_subscriptions WHERE id = ${sub.id}`;
+                }
+            }
+        }
+        return { enviados };
+    } catch (e) {
+        console.error('❌ Erro enviarPushParaUsuario:', e.message);
+        return { enviados: 0, erro: e.message };
+    }
+}
+
+// Função helper: envia notificação para TODOS com uma role específica (ex: pastor)
+async function enviarPushParaRole(role, titulo, corpo, dadosExtra = {}) {
+    if (!webpush) return { enviados: 0 };
+    try {
+        const users = await sql`SELECT id FROM users WHERE role = ${role}`;
+        let total = 0;
+        for (const u of users) {
+            const r = await enviarPushParaUsuario(u.id, titulo, corpo, dadosExtra);
+            total += r.enviados || 0;
+        }
+        return { enviados: total };
+    } catch (e) {
+        console.error('❌ Erro enviarPushParaRole:', e.message);
+        return { enviados: 0 };
+    }
+}
+
+// Função helper: envia notificação para todos os LÍDERES de um departamento
+async function enviarPushParaLideresDepartamento(departmentId, titulo, corpo, dadosExtra = {}) {
+    if (!webpush) return { enviados: 0 };
+    try {
+        const leaders = await sql`
+            SELECT u.id FROM users u
+            JOIN department_members dm ON u.id = dm.user_id
+            WHERE dm.department_id = ${departmentId} AND (dm.role = 'lider' OR u.is_leader = true)
+        `;
+        let total = 0;
+        for (const l of leaders) {
+            const r = await enviarPushParaUsuario(l.id, titulo, corpo, dadosExtra);
+            total += r.enviados || 0;
+        }
+        return { enviados: total };
+    } catch (e) {
+        console.error('❌ Erro enviarPushParaLideres:', e.message);
+        return { enviados: 0 };
+    }
+}
 
 // ============================================
 // ===== CONEXÃO NEON =====
@@ -769,6 +869,17 @@ async function initDB() {
             key VARCHAR(100) UNIQUE NOT NULL,
             value TEXT,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`;
+
+        // PUSH SUBSCRIPTIONS (notificações PWA)
+        await sql`CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            endpoint TEXT NOT NULL,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, endpoint)
         )`;
 
         // MEMBERS
@@ -1670,6 +1781,12 @@ app.post('/api/prayers', async (req, res) => {
             VALUES (${name || 'Anônimo'}, ${request})
             RETURNING *
         `;
+        // Notifica o pastor sobre novo pedido de oração
+        enviarPushParaRole('pastor',
+            '🙏 Novo Pedido de Oração',
+            `${name || 'Anônimo'}: ${(request || '').substring(0, 60)}${(request || '').length > 60 ? '...' : ''}`,
+            { url: '/admin', section: 'oracoes' }
+        ).catch(() => {});
         res.status(201).json(result[0]);
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -2421,6 +2538,55 @@ app.delete('/api/pastor-reflections/:id', auth, pastorOnly, async (req, res) => 
 // ===== CONFIGURAÇÕES =====
 // ============================================
 
+// ===== PUSH NOTIFICATIONS =====
+// Retorna a VAPID public key (público, qualquer um pode ver)
+app.get('/api/push/vapid-public-key', (req, res) => {
+    const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BP19kizwimK4dA4cqkh4tEjLBqiL9KkEp-PmpeEJ41vlRqlqOt3ZTnJ_Hb22LmtBlrrhMZGGcnBnvDa-tGiZQSA';
+    res.json({ publicKey: VAPID_PUBLIC_KEY });
+});
+
+// Recebe subscription do navegador e salva no banco (associada ao user logado)
+app.post('/api/push/subscribe', auth, async (req, res) => {
+    try {
+        const { endpoint, keys } = req.body;
+        if (!endpoint || !keys || !keys.p256dh || !keys.auth) {
+            return res.status(400).json({ error: 'Subscription inválida' });
+        }
+        // Upsert: se já existe pra este user+endpoint, atualiza; senão insere
+        await sql`
+            INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth)
+            VALUES (${req.user.id}, ${endpoint}, ${keys.p256dh}, ${keys.auth})
+            ON CONFLICT (user_id, endpoint) DO UPDATE SET p256dh = ${keys.p256dh}, auth = ${keys.auth}
+        `;
+        res.json({ success: true });
+    } catch (error) {
+        console.error('❌ Erro ao salvar subscription:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Remove subscription (quando user desloga ou cancela)
+app.post('/api/push/unsubscribe', auth, async (req, res) => {
+    try {
+        const { endpoint } = req.body;
+        if (!endpoint) return res.status(400).json({ error: 'Endpoint obrigatório' });
+        await sql`DELETE FROM push_subscriptions WHERE user_id = ${req.user.id} AND endpoint = ${endpoint}`;
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Testa envio de notificação pra si mesmo
+app.post('/api/push/test', auth, async (req, res) => {
+    try {
+        const r = await enviarPushParaUsuario(req.user.id, '🔔 Teste de Notificação', 'Se você recebeu isso, as notificações push estão funcionando!');
+        res.json({ success: true, enviados: r.enviados });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 app.get('/api/settings', async (req, res) => {
     try {
         const settings = await sql`SELECT * FROM site_settings`;
@@ -2909,6 +3075,21 @@ app.post('/api/availability', auth, async (req, res) => {
             ON CONFLICT (user_id, date) DO UPDATE SET department_id = ${department_id || null}
             RETURNING *
         `;
+
+        // Notifica os líderes do departamento sobre nova disponibilidade
+        if (department_id) {
+            try {
+                const userRow = await sql`SELECT name FROM users WHERE id = ${user_id}`;
+                const userName = userRow[0]?.name || 'Voluntário';
+                const dataFormatada = new Date(date + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+                enviarPushParaLideresDepartamento(department_id,
+                    '📅 Nova Disponibilidade',
+                    `${userName} marcou que pode ser escalado em ${dataFormatada}`,
+                    { url: '/departamento', section: 'disponibilidade' }
+                ).catch(() => {});
+            } catch (e) {}
+        }
+
         res.status(201).json(result[0]);
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -3028,6 +3209,28 @@ app.post('/api/worship-scales', auth, async (req, res) => {
             }).catch(err => {
                 console.error('❌ Erro ao enviar emails de escala:', err.message);
             });
+
+            // ===== Notificações PUSH para cada voluntário escalado =====
+            try {
+                const eventDate = new Date(event_date);
+                const dataCurta = eventDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+                const horaCurta = eventDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                // Envia push pra cada membro escalado (exceto o líder que criou)
+                membrosEscalados.forEach(membro => {
+                    if (membro.id === leader_id) return; // não notifica quem criou
+                    let papel = 'Equipe';
+                    if (minister_id === membro.id) papel = 'Ministro';
+                    else if (Array.isArray(musicians) && musicians.includes(membro.id)) papel = 'Músico';
+                    enviarPushParaUsuario(membro.id,
+                        '🎵 Você foi escalado!',
+                        `${papel} · ${dataCurta} às ${horaCurta} · ${departamentoNome}`,
+                        { url: '/departamento', section: 'minhas-escalas' }
+                    ).catch(() => {});
+                });
+            } catch (pushErr) {
+                console.error('⚠️ Erro ao enviar push de escala:', pushErr.message);
+            }
         } catch (emailErr) {
             console.error('⚠️ Erro ao preparar emails de escala:', emailErr.message);
         }
@@ -3793,6 +3996,14 @@ app.post('/api/create-pix-direct', async (req, res) => {
                 VALUES (${name || 'Cliente'}, ${email || ''}, ${phone || ''}, '[]', ${valor}, ${paymentId}, 'pix', 'pending')
             `;
         }
+
+        // Notifica o pastor: PIX direto pendente pra confirmar
+        const tipoLabel = type === 'donation' ? (description || 'Doação') : 'Compra NJ Store';
+        enviarPushParaRole('pastor',
+            '💰 PIX Pendente - R$ ' + valorStr,
+            `${name || 'Cliente'} · ${tipoLabel} · Aguardando confirmação`,
+            { url: '/admin', section: 'pix' }
+        ).catch(() => {});
 
         res.json({
             payment_id: paymentId,

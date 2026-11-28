@@ -7479,11 +7479,69 @@
         }
 
         // ============================================
+        // ===== PUSH NOTIFICATIONS =====
+        // ============================================
+        async function setupPushNotifications() {
+            // Só inscreve se o usuário tiver token (logado)
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            // Só se o navegador suportar
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+            try {
+                const reg = await navigator.serviceWorker.ready;
+
+                // Verifica se já tem subscription
+                let subscription = await reg.pushManager.getSubscription();
+                if (!subscription) {
+                    // Busca a VAPID public key
+                    const res = await fetch('/api/push/vapid-public-key');
+                    const { publicKey } = await res.json();
+                    if (!publicKey) return;
+
+                    // Converte para Uint8Array
+                    const applicationServerKey = urlBase64ToUint8Array(publicKey);
+                    subscription = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey
+                    });
+                }
+
+                // Envia a subscription pro servidor
+                await fetch('/api/push/subscribe', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(subscription)
+                });
+                console.log('✅ Inscrição push ativa');
+            } catch (err) {
+                console.log('⚠️ Push não inscrito:', err.message);
+            }
+        }
+
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
+        }
+
+        // ============================================
         // ===== INICIALIZAÇÃO =====
         // ============================================
         document.addEventListener('DOMContentLoaded', async () => {
             await loadSettings();
             await loadCultosFromServer();
+
+            // ===== INSCRIÇÃO EM PUSH NOTIFICATIONS =====
+            // Se o usuário tem token (está logado), inscreve nas notificações push
+            // Para usuários anônimos do index, não inscreve (só admin/departamento recebem)
+            // Mas mesmo visitantes podem precisar se inscrever quando logarem no futuro
+            setupPushNotifications();
 
             const urlParams = new URLSearchParams(window.location.search);
             const status = urlParams.get('status');

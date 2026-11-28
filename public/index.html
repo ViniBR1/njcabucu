@@ -1000,11 +1000,10 @@
             display: none;
         }
 
-        /* ===== HOME CLEAN - Esconde da home tudo que não for: hero, countdown, reflexões ===== */
+        /* ===== HOME CLEAN - Esconde da home tudo que não for: hero, countdown, reflexões, horários ===== */
         /* Essas seções só aparecem quando abertas via overlay (openSectionModal) */
         #mainContent > #sobre,
         #mainContent > #eventos,
-        #mainContent > #horarios,
         #mainContent > #celulas,
         #mainContent > #aniversariantes,
         #mainContent > #estudos,
@@ -1022,9 +1021,48 @@
         .section-modal-body > footer {
             display: block !important;
         }
-        /* Reflexões aparece na home */
+        /* Reflexões e Horários aparecem na home */
         #mainContent > #reflexoes { display: block; }
+        #mainContent > #horarios { display: block; }
         /* Live só aparece na home quando tem transmissão ativa (já controlado por JS) */
+
+        /* ===== LAYOUT HOME PERSONALIZADO ===== */
+        /* Seção de horários na home - estilo compacto e bonito */
+        #mainContent > #horarios {
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2f8 100%);
+            padding: 1.5rem 1rem 1.2rem !important;
+            border-radius: 22px;
+            margin: 1rem auto !important;
+            max-width: 1000px;
+            border: 1px solid var(--line);
+            box-shadow: 0 4px 16px rgba(15,23,42,.04);
+        }
+        #mainContent > #horarios .section-header {
+            margin-bottom: 1rem !important;
+        }
+        #mainContent > #horarios .section-header h2 {
+            font-size: 1.15rem !important;
+        }
+        #mainContent > #horarios .section-header .subtitle {
+            font-size: 0.78rem !important;
+        }
+        /* Reflexões com header mais compacto na home */
+        #mainContent > #reflexoes {
+            margin: 1.5rem auto 1rem !important;
+        }
+        #mainContent > #reflexoes .section-header h2 {
+            font-size: 1.2rem !important;
+        }
+        /* Quando horários e reflexões estão no overlay, voltam ao normal */
+        .section-modal-body #horarios,
+        .section-modal-body #reflexoes {
+            background: transparent !important;
+            padding: 0 1rem !important;
+            border-radius: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
 
         @media (max-width: 768px) {
             .bottom-nav-btn span { font-size: 0.55rem; }
@@ -3131,7 +3169,7 @@
         .modal {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7);
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-            z-index: 9999; align-items: center; justify-content: center;
+            z-index: 10010; align-items: center; justify-content: center;
             animation: fadeIn .25s ease; padding: 1rem;
         }
         .modal.open { display: flex; }
@@ -5062,6 +5100,11 @@
                 } else {
                     if (section.parentNode === modalBody) modalBody.removeChild(section);
                 }
+                // IMPORTANTE: remove o style.display inline pra que o CSS da home controle
+                // (seções escondidas na home voltam a ficar escondidas)
+                if (section.style.display) {
+                    section.style.display = '';
+                }
             });
 
             // Fecha overlay
@@ -5087,6 +5130,10 @@
                     delete sectionModalPlaceholders[sectionId];
                 } else {
                     if (section.parentNode === modalBody) modalBody.removeChild(section);
+                }
+                // IMPORTANTE: remove o style.display inline pra que o CSS da home controle
+                if (section.style.display) {
+                    section.style.display = '';
                 }
             });
 

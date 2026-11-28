@@ -1000,6 +1000,32 @@
             display: none;
         }
 
+        /* ===== HOME CLEAN - Esconde da home tudo que não for: hero, countdown, reflexões ===== */
+        /* Essas seções só aparecem quando abertas via overlay (openSectionModal) */
+        #mainContent > #sobre,
+        #mainContent > #eventos,
+        #mainContent > #horarios,
+        #mainContent > #celulas,
+        #mainContent > #aniversariantes,
+        #mainContent > #estudos,
+        #mainContent > #loja,
+        #mainContent > #dizimos,
+        #mainContent > #oracao,
+        #mainContent > #inscricoes,
+        #mainContent > #endereco,
+        #mainContent > footer {
+            display: none;
+        }
+        /* Quando a seção está dentro do overlay (section-modal-body), mostra */
+        .section-modal-body > section,
+        .section-modal-body > .section,
+        .section-modal-body > footer {
+            display: block !important;
+        }
+        /* Reflexões aparece na home */
+        #mainContent > #reflexoes { display: block; }
+        /* Live só aparece na home quando tem transmissão ativa (já controlado por JS) */
+
         @media (max-width: 768px) {
             .bottom-nav-btn span { font-size: 0.55rem; }
             .bottom-nav-btn i { font-size: 1rem; }
@@ -3938,7 +3964,7 @@
     <!-- ===== OVERLAY "TELA NOVA" (abre seções em tela cheia) ===== -->
     <div class="section-modal" id="sectionModal" aria-hidden="true">
         <header class="section-modal-header">
-            <button class="section-modal-back" onclick="closeSectionModal()" aria-label="Voltar">
+            <button class="section-modal-back" onclick="closeSectionModalBack()" aria-label="Voltar">
                 <i class="fas fa-arrow-left"></i> Voltar
             </button>
             <h2 class="section-modal-title" id="sectionModalTitle">Seção</h2>
@@ -4922,8 +4948,8 @@
         // ===== NAVEGAÇÃO =====
         // ============================================
 
-        // ===== OVERLAY "TELA NOVA" =====
-        // Abre uma seção em tela cheia (com botão Voltar) em vez de scrollar
+        // ===== OVERLAY "TELA NOVA" com HISTORY API =====
+        // Botão voltar do celular fecha overlay em vez de recarregar a página
         let sectionModalPlaceholders = {}; // { sectionId: placeholderElement }
 
         // ===== MENU "MAIS" (bottom sheet com botões extras) =====
@@ -4934,9 +4960,21 @@
             overlay.classList.add('open');
             menu.classList.add('open');
             document.body.style.overflow = 'hidden';
+            // Adiciona estado no histórico pra botão voltar funcionar
+            history.pushState({ overlay: 'moreMenu' }, '');
         }
 
         function closeMoreMenu() {
+            const overlay = document.getElementById('moreMenuOverlay');
+            const menu = document.getElementById('moreMenu');
+            if (!overlay || !menu) return;
+            overlay.classList.remove('open');
+            menu.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        // closeMoreMenuInternal: fecha sem chamar history.back() (usado no popstate)
+        function closeMoreMenuInternal() {
             const overlay = document.getElementById('moreMenuOverlay');
             const menu = document.getElementById('moreMenu');
             if (!overlay || !menu) return;
@@ -4957,6 +4995,7 @@
                 const menu = document.getElementById('moreMenu');
                 if (menu && menu.classList.contains('open')) {
                     closeMoreMenu();
+                    if (history.state && history.state.overlay === 'moreMenu') history.back();
                 }
             }
         });
@@ -4999,6 +5038,9 @@
             // Scroll top do modal
             modal.scrollTop = 0;
 
+            // Adiciona estado no histórico pra botão voltar funcionar
+            history.pushState({ overlay: 'sectionModal', sectionId }, '');
+
             return false;
         }
 
@@ -5018,8 +5060,7 @@
                     placeholder.remove();
                     delete sectionModalPlaceholders[sectionId];
                 } else {
-                    // Sem placeholder, só remove do modal
-                    modalBody.removeChild(section);
+                    if (section.parentNode === modalBody) modalBody.removeChild(section);
                 }
             });
 
@@ -5029,15 +5070,94 @@
             document.body.classList.remove('section-modal-open');
         }
 
-        // Fecha o overlay ao pressionar ESC
+        // closeSectionModalInternal: fecha sem chamar history.back() (usado no popstate)
+        function closeSectionModalInternal() {
+            const modal = document.getElementById('sectionModal');
+            const modalBody = document.getElementById('sectionModalBody');
+
+            const sections = Array.from(modalBody.children);
+            sections.forEach(section => {
+                const sectionId = section.id;
+                if (sectionId && sectionModalPlaceholders[sectionId]) {
+                    const placeholder = sectionModalPlaceholders[sectionId];
+                    if (placeholder.parentNode) {
+                        placeholder.parentNode.insertBefore(section, placeholder);
+                    }
+                    placeholder.remove();
+                    delete sectionModalPlaceholders[sectionId];
+                } else {
+                    if (section.parentNode === modalBody) modalBody.removeChild(section);
+                }
+            });
+
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('section-modal-open');
+        }
+
+        // closeSectionModalBack: chamado quando o usuário clica no botão "Voltar" do overlay
+        // Faz history.back() que dispara o popstate (que fecha o overlay)
+        // Assim o histórico fica sincronizado: abrir overlay = pushState, fechar = popstate
+        function closeSectionModalBack() {
+            if (history.state && history.state.overlay === 'sectionModal') {
+                history.back(); // dispara popstate → closeSectionModalInternal()
+            } else {
+                closeSectionModal(); // fallback
+            }
+        }
+
+        // ===== HISTORY API: botão voltar do celular fecha overlay =====
+        // Intercepta o botão "voltar" do navegador/celular
+        window.addEventListener('popstate', (event) => {
+            // Verifica qual overlay está aberto e fecha (sem recarregar a página)
+            const sectionModal = document.getElementById('sectionModal');
+            const moreMenu = document.getElementById('moreMenu');
+            const checkout = document.getElementById('checkoutOverlay');
+            const biblePage = document.getElementById('biblePage');
+            const installModal = document.getElementById('installInstructionsModal');
+
+            let closed = false;
+
+            if (installModal && installModal.style.display !== 'none') {
+                installModal.remove();
+                document.body.style.overflow = '';
+                closed = true;
+            }
+            if (biblePage && biblePage.classList.contains('open')) {
+                closeBiblePage();
+                closed = true;
+            }
+            if (checkout && checkout.classList.contains('open')) {
+                closeCheckout();
+                closed = true;
+            }
+            if (moreMenu && moreMenu.classList.contains('open')) {
+                closeMoreMenuInternal();
+                closed = true;
+            }
+            if (sectionModal && sectionModal.classList.contains('open')) {
+                closeSectionModalInternal();
+                closed = true;
+            }
+
+            // Se nenhum overlay estava aberto, deixa o navegador voltar normalmente
+            // (não precisa fazer nada - o navegador já vai voltar)
+        });
+
+        // Fecha overlays com ESC (também dispara history.back pra manter consistência)
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const modal = document.getElementById('sectionModal');
                 if (modal && modal.classList.contains('open')) {
                     closeSectionModal();
+                    if (history.state && history.state.overlay === 'sectionModal') history.back();
                 }
             }
         });
+
+        // Atalho: quando fecha o modal pelo botão "Voltar" (onclick),
+        // também precisa disparar history.back() pra sincronizar com o histórico
+        // Já está sendo feito no botão Voltar do section-modal
 
         function scrollToSection(id) {
             const el = document.getElementById(id);

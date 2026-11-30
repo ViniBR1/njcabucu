@@ -871,15 +871,14 @@ async function initDB() {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`;
 
-        // PUSH SUBSCRIPTIONS (notificações PWA)
+        // PUSH SUBSCRIPTIONS (notificações PWA - visitantes + equipe)
         await sql`CREATE TABLE IF NOT EXISTS push_subscriptions (
             id SERIAL PRIMARY KEY,
             user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-            endpoint TEXT NOT NULL,
+            endpoint TEXT NOT NULL UNIQUE,
             p256dh TEXT NOT NULL,
             auth TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(user_id, endpoint)
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )`;
 
         // MEMBERS
@@ -2545,33 +2544,95 @@ app.get('/api/push/vapid-public-key', (req, res) => {
     res.json({ publicKey: VAPID_PUBLIC_KEY });
 });
 
-// Recebe subscription do navegador e salva no banco (associada ao user logado)
-app.post('/api/push/subscribe', auth, async (req, res) => {
+// Recebe subscription do navegador e salva no banco
+// Se tiver token (logado), associa com user_id
+// Se não tiver token (visitante), salva como anônimo (user_id NULL) - recebe broadcasts
+app.post('/api/push/subscribe', async (req, res) => {
     try {
         const { endpoint, keys } = req.body;
         if (!endpoint || !keys || !keys.p256dh || !keys.auth) {
             return res.status(400).json({ error: 'Subscription inválida' });
         }
-        // Upsert: se já existe pra este user+endpoint, atualiza; senão insere
+
+        // Tenta identificar o usuário pelo token (opcional)
+        let userId = null;
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            const token = authHeader.split(' ')[1];
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+                userId = decoded.id;
+            } catch (e) {
+                // Token inválido = visitante anônimo
+            }
+        }
+
+        // Upsert: se já existe pra este endpoint, atualiza; senão insere
         await sql`
             INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth)
-            VALUES (${req.user.id}, ${endpoint}, ${keys.p256dh}, ${keys.auth})
-            ON CONFLICT (user_id, endpoint) DO UPDATE SET p256dh = ${keys.p256dh}, auth = ${keys.auth}
+            VALUES (${userId}, ${endpoint}, ${keys.p256dh}, ${keys.auth})
+            ON CONFLICT (endpoint) DO UPDATE SET p256dh = ${keys.p256dh}, auth = ${keys.auth}, user_id = ${userId}
         `;
-        res.json({ success: true });
+        res.json({ success: true, userId: userId ? 'associado' : 'anonimo' });
     } catch (error) {
         console.error('❌ Erro ao salvar subscription:', error.message);
         res.status(500).json({ error: error.message });
     }
 });
 
-// Remove subscription (quando user desloga ou cancela)
-app.post('/api/push/unsubscribe', auth, async (req, res) => {
+// Remove subscription
+app.post('/api/push/unsubscribe', async (req, res) => {
     try {
         const { endpoint } = req.body;
         if (!endpoint) return res.status(400).json({ error: 'Endpoint obrigatório' });
-        await sql`DELETE FROM push_subscriptions WHERE user_id = ${req.user.id} AND endpoint = ${endpoint}`;
+        await sql`DELETE FROM push_subscriptions WHERE endpoint = ${endpoint}`;
         res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Broadcast: envia notificação para TODOS os inscritos (visitantes + equipe)
+// Só pastor pode disparar broadcast
+app.post('/api/push/broadcast', auth, async (req, res) => {
+    try {
+        if (req.user.role !== 'pastor') {
+            return res.status(403).json({ error: 'Apenas o pastor pode enviar broadcasts' });
+        }
+        const { titulo, corpo, url } = req.body;
+        if (!titulo || !corpo) {
+            return res.status(400).json({ error: 'Título e corpo são obrigatórios' });
+        }
+
+        if (!webpush) return res.status(500).json({ error: 'Push não configurado' });
+
+        const allSubs = await sql`SELECT * FROM push_subscriptions`;
+        if (!allSubs.length) return res.json({ enviados: 0, motivo: 'sem_inscritos' });
+
+        const payload = JSON.stringify({
+            title: titulo,
+            body: corpo,
+            icon: '/icons/icon-192x192.png',
+            badge: '/icons/icon-72x72.png',
+            data: { url: url || '/' }
+        });
+
+        let enviados = 0, falhas = 0;
+        for (const sub of allSubs) {
+            try {
+                await webpush.sendNotification(
+                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+                    payload
+                );
+                enviados++;
+            } catch (err) {
+                if (err.statusCode === 404 || err.statusCode === 410) {
+                    await sql`DELETE FROM push_subscriptions WHERE id = ${sub.id}`;
+                }
+                falhas++;
+            }
+        }
+        res.json({ enviados, falhas, total: allSubs.length });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

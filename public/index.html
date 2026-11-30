@@ -1377,19 +1377,41 @@
         }
         .about-card-featured {
             grid-row: span 2;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            background: var(--primary);
             color: #fff;
             border: none;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             min-height: 280px;
+            position: relative;
+            overflow: hidden;
         }
+        .about-card-featured::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            z-index: 0;
+        }
+        .about-card-featured::after {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent, rgba(255,255,255,0.1));
+            border-radius: inherit;
+            z-index: 0;
+            opacity: 0.5;
+        }
+        .about-card-featured > * { position: relative; z-index: 1; }
         .about-card-featured:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 50px rgba(13,71,161,.3);
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 20px 50px rgba(13,71,161,.4);
         }
-        .about-card-featured h3 { color: #fff; font-size: 1.3rem; }
+        .about-card-featured h3 { color: #fff; font-size: 1.4rem; letter-spacing: -0.5px; }
         .about-card-featured p { color: rgba(255,255,255,.95); font-size: .95rem; }
         .about-icon-large {
             width: 60px; height: 60px; border-radius: 16px;
@@ -2770,13 +2792,34 @@
         }
         .schedule-card .sched-time:hover .sched-time-label small { color: rgba(255,255,255,.85); }
         .schedule-card.featured {
-            background: linear-gradient(135deg, #fff 0%, var(--secondary) 100%);
-            border-color: rgba(13,71,161,.18);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 8px 28px rgba(13,71,161,.25);
         }
+        .schedule-card.featured .sched-day { color: #fff; }
+        .schedule-card.featured .sched-day small { color: rgba(255,255,255,.7); }
+        .schedule-card.featured .sched-icon {
+            background: rgba(255,255,255,.2);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(0,0,0,.15);
+        }
+        .schedule-card.featured .sched-time {
+            background: rgba(255,255,255,.1);
+            border-color: rgba(255,255,255,.15);
+        }
+        .schedule-card.featured .sched-time-clock { color: #fff; }
+        .schedule-card.featured .sched-time-label { color: rgba(255,255,255,.9); }
+        .schedule-card.featured .sched-time-label small { color: rgba(255,255,255,.6); }
         .schedule-card.featured::before {
-            background: linear-gradient(90deg, var(--primary), var(--neon-blue), var(--neon-purple));
+            background: linear-gradient(90deg, var(--neon-blue), #fff, var(--neon-blue));
             background-size: 200% 100%;
             animation: cardBorderFlow 3s linear infinite;
+            height: 4px;
+        }
+        .schedule-card.featured:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 16px 40px rgba(13,71,161,.35);
         }
         @media (max-width: 768px) {
             .schedule-grid { gap: 1rem; }
@@ -3643,22 +3686,18 @@
                             <div class="sched-time-clock">09:00</div>
                             <div class="sched-time-label">Consagração <small>Manhã de oração</small></div>
                         </div>
-                        <div class="sched-time">
-                            <div class="sched-time-clock">19:30</div>
-                            <div class="sched-time-label">GC — Grupo de Crescimento <small>Reunião de células</small></div>
-                        </div>
                     </div>
                 </div>
 
-                <div class="schedule-card">
+                <div class="schedule-card featured">
                     <div class="sched-header">
                         <div class="sched-icon"><i class="fas fa-bolt"></i></div>
-                        <div class="sched-day">Quarta-feira <small>Quarta Power</small></div>
+                        <div class="sched-day">Quarta-feira <small>Culto do Poder</small></div>
                     </div>
                     <div class="sched-times">
                         <div class="sched-time">
-                            <div class="sched-time-clock">19:30</div>
-                            <div class="sched-time-label">Quarta Power <small>Culto de avivamento</small></div>
+                            <div class="sched-time-clock">20:00</div>
+                            <div class="sched-time-label">Culto do Poder <small>Culto de avivamento</small></div>
                         </div>
                     </div>
                 </div>
@@ -3987,7 +4026,7 @@
                 <i class="fas fa-info-circle"></i>
                 <span>Sobre</span>
             </a>
-            <a href="#endereco" class="more-menu-item" onclick="scrollToSection('endereco'); closeMoreMenu(); return false;">
+            <a href="#endereco" class="more-menu-item" onclick="openSectionModal('endereco', 'Contato e Localização'); closeMoreMenu(); return false;">
                 <i class="fas fa-map-marked-alt"></i>
                 <span>Contato</span>
             </a>
@@ -4141,7 +4180,7 @@
                     <small>NJ Cabuçu &middot; Palavra Viva</small>
                 </div>
             </div>
-            <button class="bible-back-btn" onclick="closeBiblePage()" aria-label="Voltar ao site">
+            <button class="bible-back-btn" onclick="closeBiblePageBack()" aria-label="Voltar ao site">
                 <i class="fas fa-arrow-left"></i> Voltar ao Site
             </button>
         </header>
@@ -5238,7 +5277,7 @@
                 } else {
                     carouselData = [
                         { title: '🙏 Bem-Vindo à NJ Cabuçu', subtitle: 'Uma comunidade que ama a Deus e ao próximo', description: 'A NJ Cabuçu é uma comunidade cristã dedicada a levar o amor de Deus a todas as pessoas.', image_url: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1600&h=900&fit=crop&crop=center', link: '#sobre' },
-                        { title: '🎶 Venha nos Louvar', subtitle: 'Nossos cultos são cheios de adoração', description: 'Nossos cultos são marcados por louvores vibrantes e adoração sincera.', image_url: 'https://images.unsplash.com/photo-1438032005730-c779502df39b?w=1600&h=900&fit=crop&crop=center', link: '#eventos' },
+                        { title: '🎶 Venha Louvar', subtitle: 'Nossos cultos são cheios de adoração', description: 'Nossos cultos são marcados por louvores vibrantes e adoração sincera.', image_url: 'https://images.unsplash.com/photo-1438032005730-c779502df39b?w=1600&h=900&fit=crop&crop=center', link: '#eventos' },
                         { title: '🤝 Faça Parte', subtitle: 'Junte-se a nós e faça a diferença', description: 'Acreditamos que a igreja não é um lugar, mas um povo.', image_url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=1600&h=900&fit=crop&crop=center', link: '#inscricoes' }
                     ];
                 }
@@ -5247,7 +5286,7 @@
                 console.error('Erro ao carregar carrossel:', e);
                 carouselData = [
                     { title: '🙏 Bem-Vindo à NJ Cabuçu', subtitle: 'Uma comunidade que ama a Deus e ao próximo', description: 'A NJ Cabuçu é uma comunidade cristã dedicada a levar o amor de Deus a todas as pessoas.', image_url: 'https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1600&h=900&fit=crop&crop=center', link: '#sobre' },
-                    { title: '🎶 Venha nos Louvar', subtitle: 'Nossos cultos são cheios de adoração', description: 'Nossos cultos são marcados por louvores vibrantes e adoração sincera.', image_url: 'https://images.unsplash.com/photo-1438032005730-c779502df39b?w=1600&h=900&fit=crop&crop=center', link: '#eventos' },
+                    { title: '🎶 Venha Louvar', subtitle: 'Nossos cultos são cheios de adoração', description: 'Nossos cultos são marcados por louvores vibrantes e adoração sincera.', image_url: 'https://images.unsplash.com/photo-1438032005730-c779502df39b?w=1600&h=900&fit=crop&crop=center', link: '#eventos' },
                     { title: '🤝 Faça Parte', subtitle: 'Junte-se a nós e faça a diferença', description: 'Acreditamos que a igreja não é um lugar, mas um povo.', image_url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=1600&h=900&fit=crop&crop=center', link: '#inscricoes' }
                 ];
                 renderCarousel();
@@ -5430,6 +5469,8 @@
             // Auto-busca para mostrar conteúdo de imediato
             setTimeout(() => searchBiblePage(), 250);
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            // Adiciona estado no histórico pra botão voltar funcionar
+            history.pushState({ overlay: 'biblePage' }, '');
         }
 
         function closeBiblePage() {
@@ -5438,6 +5479,16 @@
             page.classList.remove('open');
             page.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
+        }
+
+        // closeBiblePageBack: chamado pelo botão "Voltar ao Site"
+        // Faz history.back() que dispara popstate (fecha o overlay)
+        function closeBiblePageBack() {
+            if (history.state && history.state.overlay === 'biblePage') {
+                history.back();
+            } else {
+                closeBiblePage();
+            }
         }
 
         function populateBiblePageChapters() {
@@ -7479,12 +7530,9 @@
         }
 
         // ============================================
-        // ===== PUSH NOTIFICATIONS =====
+        // ===== PUSH NOTIFICATIONS (mista: todos + equipe) =====
         // ============================================
         async function setupPushNotifications() {
-            // Só inscreve se o usuário tiver token (logado)
-            const token = localStorage.getItem('token');
-            if (!token) return;
             // Só se o navegador suportar
             if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
 
@@ -7508,12 +7556,18 @@
                 }
 
                 // Envia a subscription pro servidor
+                // Se tiver token (logado), associa com user_id
+                // Se não tiver token (visitante), salva como anônimo (recebe broadcasts)
+                const token = localStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+
                 await fetch('/api/push/subscribe', {
                     method: 'POST',
-                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    headers: headers,
                     body: JSON.stringify(subscription)
                 });
-                console.log('✅ Inscrição push ativa');
+                console.log('✅ Inscrição push ativa' + (token ? ' (logado)' : ' (visitante)'));
             } catch (err) {
                 console.log('⚠️ Push não inscrito:', err.message);
             }

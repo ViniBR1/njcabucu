@@ -641,14 +641,91 @@ app.get('/manifest.json', async (req, res) => {
 });
 
 app.get('/sw.js', (req, res) => {
+    // Tenta servir do arquivo public/sw.js primeiro
     const filePath = path.join(__dirname, 'public', 'sw.js');
     if (fs.existsSync(filePath)) {
-        res.setHeader('Content-Type', 'application/javascript');
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         res.setHeader('Service-Worker-Allowed', '/');
-        res.sendFile(filePath);
-    } else {
-        res.status(404).json({ error: 'sw.js não encontrado' });
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        return res.sendFile(filePath);
     }
+
+    // Fallback: SW embutido no código (garante que sempre funciona)
+    const swCode = `
+// Service Worker NJ Cabuçu - INLINE (garante funcionamento)
+const CACHE_NAME = 'nj-cabucu-v3';
+const URLS_CACHE = ['/', '/index.html', '/manifest.json'];
+
+self.addEventListener('install', (e) => {
+    self.skipWaiting();
+    e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS_CACHE).catch(() => {}));
+});
+
+self.addEventListener('activate', (e) => {
+    e.waitUntil(
+        caches.keys().then(names => Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
+        .then(() => self.clients.claim())
+    );
+});
+
+// Recebe SKIP_WAITING do frontend (força atualização)
+self.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// FETCH handler - ESSSENCIAL para o Chrome considerar como PWA válido
+self.addEventListener('fetch', (e) => {
+    if (e.request.method !== 'GET') return;
+    const url = new URL(e.request.url);
+    if (url.pathname.startsWith('/api/')) return;
+    e.respondWith(
+        caches.match(e.request).then(cached => {
+            return cached || fetch(e.request).then(resp => {
+                if (resp.ok && resp.type === 'basic') {
+                    const clone = resp.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(e.request, clone).catch(() => {}));
+                }
+                return resp;
+            }).catch(() => cached);
+        })
+    );
+});
+
+// PUSH notifications
+self.addEventListener('push', (e) => {
+    let data = { title: 'NJ Cabuçu', body: 'Nova notificação' };
+    try { if (e.data) data = JSON.parse(e.data.text()); } catch(err) { if (e.data) data.body = e.data.text(); }
+    e.waitUntil(
+        self.registration.showNotification(data.title || 'NJ Cabuçu', {
+            body: data.body || '',
+            icon: data.icon || '/icons/icon-192x192.png',
+            badge: data.badge || '/icons/icon-72x72.png',
+            vibrate: [100, 50, 100],
+            data: data.data || {},
+            tag: 'nj-cabucu-push',
+            renotify: true
+        })
+    );
+});
+
+// Notification click
+self.addEventListener('notificationclick', (e) => {
+    e.notification.close();
+    const targetUrl = (e.notification.data && e.notification.data.url) ? e.notification.data.url : '/';
+    e.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+            for (const client of clientList) {
+                if ('focus' in client) return client.focus();
+            }
+            if (clients.openWindow) return clients.openWindow(targetUrl);
+        })
+    );
+});
+`;
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Service-Worker-Allowed', '/');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.send(swCode);
 });
 
 app.get('/icons/:file', (req, res) => {

@@ -1,5 +1,6 @@
 
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -4601,7 +4602,6 @@
                     fab.style.display = 'none';
                     return;
                 }
-                // Verifica novamente se o deferredPrompt está disponível
                 if (deferredPrompt) {
                     try {
                         deferredPrompt.prompt();
@@ -4618,152 +4618,22 @@
                         return;
                     } catch (error) {
                         console.error('❌ Erro na instalação:', error);
-                        deferredPrompt = null;
                     }
                 }
-                // Se chegou aqui, beforeinstallprompt não disparou — mostra modal com instruções
-                showInstallInstructionsModal();
-            }
-
-            function showInstallInstructionsModal() {
-                // Remove modal anterior se existir
-                const old = document.getElementById('installInstructionsModal');
-                if (old) old.remove();
-
-                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-                const isAndroid = /Android/.test(navigator.userAgent);
-                const isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
-                const isEdge = /Edg/.test(navigator.userAgent);
-                const isFirefox = /Firefox/.test(navigator.userAgent);
-
-                let browserName = 'seu navegador';
-                let steps = [];
-                if (isIOS) {
-                    browserName = 'iPhone/iPad (Safari)';
-                    steps = [
-                        { icon: 'fa-share', text: 'Toque no botão Compartilhar 📤 (quadrado com seta pra cima, no rodapé)' },
-                        { icon: 'fa-plus-square', text: 'Role pra baixo e toque em "Adicionar à Tela de Início"' },
-                        { icon: 'fa-check', text: 'Toque em "Adicionar" no topo direito' }
-                    ];
-                } else if (isAndroid && isChrome) {
-                    browserName = 'Chrome Android';
-                    steps = [
-                        { icon: 'fa-ellipsis-v', text: 'Toque no menu ⋮ (3 pontinhos no canto superior direito)' },
-                        { icon: 'fa-download', text: 'Toque em "Adicionar à tela inicial" ou "Instalar app"' },
-                        { icon: 'fa-check', text: 'Confirme tocando em "Instalar" ou "Adicionar"' }
-                    ];
-                } else if (isEdge) {
-                    browserName = 'Edge';
-                    steps = [
-                        { icon: 'fa-ellipsis', text: 'Toque no menu ⋯ (3 pontinhos)' },
-                        { icon: 'fa-download', text: 'Toque em "Adicionar à tela inicial" ou "Instalar este site como app"' },
-                        { icon: 'fa-check', text: 'Confirme a instalação' }
-                    ];
-                } else if (isFirefox) {
-                    browserName = 'Firefox';
-                    steps = [
-                        { icon: 'fa-ellipsis-v', text: 'Toque no menu ⋮ (3 pontinhos)' },
-                        { icon: 'fa-download', text: 'Toque em "Adicionar à tela inicial"' },
-                        { icon: 'fa-check', text: 'Toque em "Adicionar"' }
-                    ];
-                } else {
-                    browserName = 'seu navegador';
-                    steps = [
-                        { icon: 'fa-ellipsis-v', text: 'Abra o menu do navegador (geralmente 3 pontinhos ⋮ no topo)' },
-                        { icon: 'fa-download', text: 'Procure por "Adicionar à tela inicial" ou "Instalar app"' },
-                        { icon: 'fa-check', text: 'Confirme a instalação' }
-                    ];
-                }
-
-                const modal = document.createElement('div');
-                modal.id = 'installInstructionsModal';
-                modal.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:1rem;animation:fadeIn .25s ease;';
-                modal.innerHTML = `
-                    <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.4);">
-                        <div style="background:linear-gradient(135deg,#0D47A1,#1565C0);color:#fff;padding:1.6rem;border-radius:20px 20px 0 0;text-align:center;position:relative;">
-                            <button id="closeInstallModal" style="position:absolute;top:12px;right:12px;background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
-                            <div style="font-size:3rem;margin-bottom:.4rem;">📱</div>
-                            <h2 style="margin:0;font-size:1.25rem;font-weight:800;">Instalar App NJ Cabuçu</h2>
-                            <p style="margin:.3rem 0 0;opacity:.85;font-size:.82rem;">Instruções para ${browserName}</p>
-                        </div>
-                        <div style="padding:1.5rem;">
-                            <div style="background:#EFF6FF;border-left:4px solid #2563EB;padding:.8rem 1rem;border-radius:8px;margin-bottom:1.2rem;font-size:.78rem;color:#1E40AF;">
-                                <i class="fas fa-info-circle"></i> O Chrome só mostra o botão automático de instalar após confirmar que o app é confiável (tem Service Worker ativo + manifest válido). Se você não vê o botão, siga os passos abaixo — funciona em qualquer caso.
-                            </div>
-                            <ol style="margin:0;padding-left:0;list-style:none;counter-reset:step;">
-                                ${steps.map((s, i) => `
-                                    <li style="display:flex;gap:.9rem;padding:.8rem 0;border-bottom:1px solid #E2E8F0;align-items:flex-start;">
-                                        <div style="flex-shrink:0;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0D47A1,#1565C0);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;">${i+1}</div>
-                                        <div style="flex:1;display:flex;align-items:center;gap:.6rem;min-width:0;padding-top:.3rem;">
-                                            <i class="fas ${s.icon}" style="color:#2563EB;font-size:1rem;flex-shrink:0;"></i>
-                                            <span style="font-size:.85rem;color:#0F172A;line-height:1.45;">${s.text}</span>
-                                        </div>
-                                    </li>
-                                `).join('')}
-                            </ol>
-                            <div style="margin-top:1.4rem;display:flex;flex-direction:column;gap:.6rem;">
-                                <button id="retryInstallBtn" style="background:linear-gradient(135deg,#0D47A1,#1565C0);color:#fff;border:none;padding:.85rem;border-radius:12px;font-weight:700;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem;">
-                                    <i class="fas fa-redo"></i> Tentar instalação automática novamente
-                                </button>
-                                <button id="closeInstallBtn2" style="background:#F1F5F9;color:#475569;border:none;padding:.75rem;border-radius:12px;font-weight:600;font-size:.85rem;cursor:pointer;">Entendi, vou seguir os passos</button>
-                            </div>
-                            <p style="margin-top:1rem;font-size:.7rem;color:#94A3B8;text-align:center;line-height:1.4;">
-                                💡 Após instalar, o app aparecerá na tela inicial do seu celular com o ícone da igreja.
-                            </p>
-                        </div>
-                    </div>
-                `;
-                document.body.appendChild(modal);
-                document.body.style.overflow = 'hidden';
-
-                // Handlers
-                const closeFn = () => {
-                    modal.remove();
-                    document.body.style.overflow = '';
-                };
-                document.getElementById('closeInstallModal').addEventListener('click', closeFn);
-                document.getElementById('closeInstallBtn2').addEventListener('click', closeFn);
-                modal.addEventListener('click', (e) => { if (e.target === modal) closeFn(); });
-
-                document.getElementById('retryInstallBtn').addEventListener('click', async () => {
-                    // Tenta novamente o deferredPrompt
-                    if (deferredPrompt) {
-                        try {
-                            deferredPrompt.prompt();
-                            const result = await deferredPrompt.userChoice;
-                            if (result.outcome === 'accepted') {
-                                showNotificationToast('✅ App instalado! 🎉');
-                                setBannerClosed();
-                                closeFn();
-                                banner.style.display = 'none';
-                                fab.style.display = 'none';
-                            } else {
-                                showNotificationToast('ℹ️ Instalação cancelada');
-                            }
-                            deferredPrompt = null;
-                        } catch (e) {
-                            console.error(e);
-                            showNotificationToast('❌ Não foi possível instalar automaticamente. Use o menu ⋮ do navegador.', 'info');
-                        }
-                    } else {
-                        // Recarrega a página pra tentar disparar beforeinstallprompt
-                        showNotificationToast('🔄 Recarregando página para tentar novamente...');
-                        setTimeout(() => window.location.reload(), 800);
-                    }
-                });
-
-                // Log diagnóstico
-                console.log('📋 Modal de instruções aberto. deferredPrompt:', deferredPrompt);
-                console.log('📋 Browser detectado:', { isIOS, isAndroid, isChrome, isEdge, isFirefox });
-                console.log('📋 SW controller:', navigator.serviceWorker.controller);
-                if (navigator.serviceWorker.controller) {
-                    console.log('📋 SW ativo:', navigator.serviceWorker.controller.scriptURL);
-                }
+                showAlternativeInstall();
             }
 
             function showAlternativeInstall() {
-                // Redireciona para o novo modal bonito
-                showInstallInstructionsModal();
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                const isAndroid = /Android/.test(navigator.userAgent);
+                if (isIOS) {
+                    alert('📱 Para instalar no iPhone/iPad:\n\n1. Toque em compartilhar 📤\n2. Role e toque em "Adicionar à Tela de Início"\n3. Toque em "Adicionar"');
+                } else if (isAndroid) {
+                    alert('📱 Para instalar no Android:\n\n1. Toque nos 3 pontos ⋮\n2. Selecione "Instalar app"\n3. Toque em "Instalar"');
+                } else {
+                    alert('📲 Para instalar:\n\n• Chrome/Edge: 3 pontos ⋮ → "Instalar app"');
+                }
+                showNotificationToast('💡 Siga as instruções para instalar o app');
             }
 
             function closeBanner() {
@@ -5292,15 +5162,9 @@
             const checkout = document.getElementById('checkoutOverlay');
             const biblePage = document.getElementById('biblePage');
             const readingPlan = document.getElementById('readingPlanModal');
-            const installModal = document.getElementById('installInstructionsModal');
 
             let closed = false;
 
-            if (installModal && installModal.style.display !== 'none') {
-                installModal.remove();
-                document.body.style.overflow = '';
-                closed = true;
-            }
             if (readingPlan && readingPlan.classList.contains('open')) {
                 closeReadingPlan();
                 closed = true;

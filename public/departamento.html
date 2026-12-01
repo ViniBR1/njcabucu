@@ -1658,20 +1658,62 @@
                         <input type="datetime-local" id="scaleDate" onchange="loadAvailableMembersForScale()">
                     </div>
 
+                    <!-- ===== TIME SELECIONADO (resumo no topo) ===== -->
+                    <div id="selectedTeamSection" style="display:none;margin-bottom:1rem;padding:1rem;background:linear-gradient(135deg,var(--primary-soft),var(--surface-soft));border-radius:12px;border:1px solid var(--border);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:0.4rem;">
+                            <strong style="font-size:0.9rem;color:var(--text);"><i class="fas fa-users" style="color:var(--primary);"></i> Equipe Montada</strong>
+                            <span id="teamCountBadge" style="font-size:0.72rem;background:var(--primary);color:white;padding:0.15rem 0.55rem;border-radius:50px;font-weight:600;">0 pessoas</span>
+                        </div>
+                        <div id="selectedMinisterBox" style="display:none;margin-bottom:0.5rem;padding:0.6rem 0.75rem;background:white;border-radius:8px;border:1px solid var(--border);align-items:center;gap:0.6rem;">
+                            <div style="width:32px;height:32px;border-radius:50%;background:var(--info-soft);color:var(--info);display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex-shrink:0;">🎤</div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:0.72rem;color:var(--text-muted);font-weight:600;">MINISTRO</div>
+                                <div id="selectedMinisterName" style="font-weight:700;color:var(--text);font-size:0.85rem;">-</div>
+                            </div>
+                            <button onclick="removeMinisterFromScale()" style="background:var(--danger-soft);color:var(--danger);border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.7rem;flex-shrink:0;" title="Remover ministro">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="selectedMusiciansBox" style="display:flex;flex-direction:column;gap:0.4rem;"></div>
+                    </div>
+
+                    <!-- ===== FILTRO POR ROLE ===== -->
                     <div class="form-group">
-                        <label><i class="fas fa-users"></i> Membros Disponíveis nesta Data</label>
-                        <div id="availableMembersList" style="max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0.4rem;background:var(--surface-soft);">
-                            <p class="text-muted text-center" style="font-size:0.8rem;">Selecione uma data para ver os disponíveis</p>
+                        <label><i class="fas fa-users"></i> Membros do Departamento</label>
+                        <div id="roleFilterTabs" style="display:flex;gap:0.35rem;margin-bottom:0.6rem;flex-wrap:wrap;">
+                            <button onclick="filterMembersByRole('all')" class="role-filter-btn active" data-role="all" style="background:var(--primary);color:white;border:none;padding:0.35rem 0.8rem;border-radius:50px;font-size:0.75rem;font-weight:600;cursor:pointer;">Todos</button>
+                            <button onclick="filterMembersByRole('ministro')" class="role-filter-btn" data-role="ministro" style="background:var(--surface-soft);color:var(--text);border:1px solid var(--border);padding:0.35rem 0.8rem;border-radius:50px;font-size:0.75rem;font-weight:600;cursor:pointer;">🎤 Ministros</button>
+                            <button onclick="filterMembersByRole('musico')" class="role-filter-btn" data-role="musico" style="background:var(--surface-soft);color:var(--text);border:1px solid var(--border);padding:0.35rem 0.8rem;border-radius:50px;font-size:0.75rem;font-weight:600;cursor:pointer;">🎸 Músicos</button>
+                            <button onclick="filterMembersByRole('lider')" class="role-filter-btn" data-role="lider" style="background:var(--surface-soft);color:var(--text);border:1px solid var(--border);padding:0.35rem 0.8rem;border-radius:50px;font-size:0.75rem;font-weight:600;cursor:pointer;">👑 Líderes</button>
+                            <button onclick="filterMembersByRole('membro')" class="role-filter-btn" data-role="membro" style="background:var(--surface-soft);color:var(--text);border:1px solid var(--border);padding:0.35rem 0.8rem;border-radius:50px;font-size:0.75rem;font-weight:600;cursor:pointer;">🙋 Membros</button>
+                        </div>
+                        <small class="text-muted">Membros disponíveis ficam destacados. Clique em "Ministro" ou "Músico" no card para escalar.</small>
+                    </div>
+
+                    <!-- ===== GRID DE CARDS DE MEMBROS ===== -->
+                    <div id="availableMembersList" style="min-height:80px;">
+                        <p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;">Selecione uma data para ver os membros</p>
+                    </div>
+
+                    <!-- ===== LEMBRETE PARA QUEM NÃO MARCOU DISPONIBILIDADE ===== -->
+                    <div id="unavailableReminder" style="display:none;margin-top:0.75rem;padding:0.75rem 1rem;background:var(--warning-soft);border-radius:10px;border-left:3px solid var(--warning);">
+                        <div style="display:flex;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;">
+                            <i class="fas fa-bell" style="color:var(--warning);margin-top:0.2rem;"></i>
+                            <div style="flex:1;min-width:200px;">
+                                <div style="font-weight:700;color:#78350f;font-size:0.82rem;">Membros sem disponibilidade nesta data:</div>
+                                <div id="unavailableMembersList" style="font-size:0.78rem;color:#78350f;margin-top:0.25rem;"></div>
+                            </div>
+                            <button onclick="sendAvailabilityReminder()" class="btn btn-whatsapp btn-sm" style="font-size:0.72rem;">
+                                <i class="fab fa-whatsapp"></i> Lembrar
+                            </button>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label><i class="fas fa-user"></i> Ministro Responsável</label>
-                        <select id="scaleMinister"><option value="">Selecione um ministro</option></select>
-                        <small class="text-muted">Todos os membros disponíveis podem ser ministros</small>
-                    </div>
+                    <!-- campos ocultos p/ manter compatibilidade com saveScale -->
+                    <select id="scaleMinister" style="display:none;"><option value="">Selecione um ministro</option></select>
+                    <select id="scaleMusicians" multiple style="display:none;"></select>
 
-                    <div class="form-group">
+                    <div class="form-group" style="margin-top:1rem;">
                         <label><i class="fas fa-music"></i> Músicas</label>
                         <div class="music-checkbox-grid" id="musicCheckboxGrid"></div>
                     </div>
@@ -1679,12 +1721,6 @@
                     <div class="form-group">
                         <label><i class="fas fa-palette"></i> Paleta de Cores</label>
                         <input type="text" id="scalePalette" placeholder="Ex: Azul, Prata, Branco, Dourado">
-                    </div>
-
-                    <div class="form-group">
-                        <label><i class="fas fa-users"></i> Músicos (selecione múltiplos)</label>
-                        <select id="scaleMusicians" multiple style="height:90px;"></select>
-                        <small class="text-muted">Segure Ctrl para selecionar múltiplos</small>
                     </div>
 
                     <div class="form-group">
@@ -2706,57 +2742,301 @@
     // ================================================
     // ESCALAS
     // ================================================
+    // ================================================
+    // ESCALA: Estado da equipe sendo montada
+    // ================================================
+    let selectedMinisterId = null;
+    let selectedMusicianIds = [];
+    let currentRoleFilter = 'all';
+    let unavailableMembersData = [];
+
     async function loadAvailableMembersForScale() {
-        const date = document.getElementById('scaleDate').value;
-        if (!date) {
-            document.getElementById('availableMembersList').innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;">Selecione uma data</p>';
+        const rawDate = document.getElementById('scaleDate').value;
+        const container = document.getElementById('availableMembersList');
+        if (!rawDate) {
+            container.innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;">Selecione uma data para ver os membros</p>';
+            document.getElementById('unavailableReminder').style.display = 'none';
             return;
         }
+        // ===== CORREÇÃO CRÍTICA =====
+        // O input datetime-local retorna "2026-01-15T18:00" mas o banco
+        // armazena só a data "2026-01-15" (coluna DATE).
+        // Sem o split, a query SQL não encontra ninguém → líder não vê disponíveis.
+        const date = rawDate.split('T')[0];
+        console.log('📅 Data selecionada:', rawDate, '→ enviada pra API:', date);
+        container.innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;"><i class="fas fa-spinner fa-spin"></i> Carregando membros...</p>';
+        document.getElementById('unavailableReminder').style.display = 'none';
         try {
             const allMembersData = await fetchApi(`/api/departments/${user.department_id}/members`);
-            if (!allMembersData) {
-                document.getElementById('availableMembersList').innerHTML = '<p style="color:#dc3545;font-size:0.8rem;text-align:center;">Erro ao carregar membros</p>';
+            if (!allMembersData || !allMembersData.length) {
+                container.innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;">Nenhum membro no departamento. Vá em "Criar Usuário" pra adicionar.</p>';
                 return;
             }
+            console.log('👥 Membros do depto:', allMembersData.length);
             const availableData = await fetchApi(`/api/availability/date/${date}/department/${user.department_id}`);
+            console.log('✅ Disponíveis nesta data:', availableData ? availableData.length : 0);
             if (!availableData) {
-                document.getElementById('availableMembersList').innerHTML = '<p style="color:#dc3545;font-size:0.8rem;text-align:center;">Erro ao carregar disponíveis</p>';
+                container.innerHTML = '<p style="color:#dc3545;font-size:0.8rem;text-align:center;">Erro ao carregar disponíveis</p>';
                 return;
             }
             const availableIds = new Set(availableData.map(m => m.id));
             availableMembers = allMembersData.filter(m => availableIds.has(m.id));
             members = allMembersData;
+            unavailableMembersData = allMembersData.filter(m => !availableIds.has(m.id));
 
-            const container = document.getElementById('availableMembersList');
-            if (!availableMembers.length) {
-                container.innerHTML = `<p class="text-muted text-center" style="font-size:0.8rem;">Nenhum membro disponível nesta data.</p>`;
-            } else {
-                container.innerHTML = availableMembers.map(m => {
-                    const role = m.member_role || m.role || 'membro';
-                    const roleLabel = { 'lider': '👑 Líder', 'ministro': '🎤 Ministro', 'musico': '🎸 Músico', 'membro': '🙋 Membro', 'colaborador': '🤝 Colaborador' }[role] || '🙋 Membro';
-                    return `
-                        <div class="available-member-item">
-                            <span class="member-name">${m.name}</span>
-                            <span class="member-role">${roleLabel}</span>
-                            <span class="member-check"><i class="fas fa-check-circle"></i></span>
-                        </div>
-                    `;
-                }).join('');
+            // Reseta seleção anterior ao mudar data
+            selectedMinisterId = null;
+            selectedMusicianIds = [];
+            renderMemberCards();
+            renderSelectedTeam();
+            renderUnavailableReminder();
+
+            // Aviso amigável se ninguém marcou disponibilidade
+            if (!availableMembers.length && unavailableMembersData.length) {
+                showNotification('⚠️ Nenhum membro marcou disponibilidade para esta data. Use o botão "Lembrar" no WhatsApp.', 'info');
             }
-            updateScaleSelects();
         } catch (e) {
             console.error('❌ Erro ao carregar disponíveis:', e);
-            document.getElementById('availableMembersList').innerHTML = `<p style="color:#dc3545;font-size:0.8rem;text-align:center;">Erro: ${e.message}</p>`;
+            container.innerHTML = `<p style="color:#dc3545;font-size:0.8rem;text-align:center;">Erro: ${e.message}</p>`;
         }
+    }
+
+    // Renderiza lembrete dos membros sem disponibilidade
+    function renderUnavailableReminder() {
+        const reminder = document.getElementById('unavailableReminder');
+        const list = document.getElementById('unavailableMembersList');
+        if (!unavailableMembersData.length) {
+            reminder.style.display = 'none';
+            return;
+        }
+        reminder.style.display = 'block';
+        list.innerHTML = unavailableMembersData.map(m => m.name).join(', ');
+    }
+
+    // Manda WhatsApp pedindo pra marcar disponibilidade
+    function sendAvailabilityReminder() {
+        const rawDate = document.getElementById('scaleDate').value;
+        if (!rawDate) { showNotification('Selecione uma data primeiro!', 'error'); return; }
+        const date = rawDate.split('T')[0];
+        const dataFmt = new Date(date + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const msg = `Olá! 🙏 Você está escalável no dia *${dataFmt}* mas ainda não marcou sua disponibilidade no sistema NJ Cabuçu. Acesse: https://igrejanjcabucurj.vercel.app/login e marque sua disponibilidade pra que o líder possa te escalar. Deus abençoe! 🙌`;
+        // Manda pro WhatsApp do primeiro indisponível (líder pode encaminhar pros outros)
+        const first = unavailableMembersData[0];
+        const phone = first.phone || '';
+        const url = phone
+            ? `https://wa.me/55${phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`
+            : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+        showNotification(`📱 Abrindo WhatsApp (${unavailableMembersData.length} membros precisam marcar disponibilidade)`, 'info');
+    }
+
+    // Filtra membros por role
+    function filterMembersByRole(role) {
+        currentRoleFilter = role;
+        document.querySelectorAll('.role-filter-btn').forEach(btn => {
+            if (btn.dataset.role === role) {
+                btn.style.background = 'var(--primary)';
+                btn.style.color = 'white';
+                btn.style.borderColor = 'var(--primary)';
+            } else {
+                btn.style.background = 'var(--surface-soft)';
+                btn.style.color = 'var(--text)';
+                btn.style.borderColor = 'var(--border)';
+            }
+        });
+        renderMemberCards();
+    }
+
+    // Renderiza os cards dos membros (todos do departamento, destacando disponíveis)
+    function renderMemberCards() {
+        const container = document.getElementById('availableMembersList');
+        if (!members || members.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;">Nenhum membro no departamento.</p>';
+            return;
+        }
+
+        const availableIds = new Set(availableMembers.map(m => m.id));
+
+        // Aplica filtro por role
+        let filtered = members;
+        if (currentRoleFilter !== 'all') {
+            filtered = members.filter(m => {
+                let role = m.member_role || m.role || 'membro';
+                if (m.is_leader || role === 'lider') role = 'lider';
+                return role === currentRoleFilter;
+            });
+        }
+
+        if (!filtered.length) {
+            container.innerHTML = '<p class="text-muted text-center" style="font-size:0.8rem;padding:1rem;">Nenhum membro nesta categoria.</p>';
+            return;
+        }
+
+        container.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.6rem;">` +
+            filtered.map(m => {
+                const isAvailable = availableIds.has(m.id);
+                const role = m.is_leader ? 'lider' : (m.member_role || m.role || 'membro');
+                const roleLabel = { 'lider': '👑 Líder', 'ministro': '🎤 Ministro', 'musico': '🎸 Músico', 'membro': '🙋 Membro', 'colaborador': '🤝 Colaborador' }[role] || '🙋 Membro';
+                const initials = (m.name || '?').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                const isSelectedMinister = selectedMinisterId === m.id;
+                const isSelectedMusician = selectedMusicianIds.includes(m.id);
+                const cardBg = !isAvailable ? 'var(--surface-2)' : (isSelectedMinister || isSelectedMusician ? 'var(--primary-soft)' : 'var(--surface)');
+                const cardBorder = !isAvailable ? 'var(--border)' : (isSelectedMinister ? 'var(--info)' : isSelectedMusician ? 'var(--warning)' : 'var(--success)');
+                const cardOpacity = !isAvailable ? '0.6' : '1';
+
+                // Botões de ação
+                let actionsHtml = '';
+                if (isAvailable) {
+                    const ministerBtnClass = isSelectedMinister ? 'style="background:var(--info);color:white;border:none;padding:0.3rem 0.6rem;border-radius:6px;font-size:0.7rem;font-weight:600;cursor:pointer;flex:1;"' : 'style="background:var(--surface-soft);color:var(--info);border:1px solid var(--info);padding:0.3rem 0.6rem;border-radius:6px;font-size:0.7rem;font-weight:600;cursor:pointer;flex:1;"';
+                    const musicianBtnClass = isSelectedMusician ? 'style="background:var(--warning);color:white;border:none;padding:0.3rem 0.6rem;border-radius:6px;font-size:0.7rem;font-weight:600;cursor:pointer;flex:1;"' : 'style="background:var(--surface-soft);color:var(--warning);border:1px solid var(--warning);padding:0.3rem 0.6rem;border-radius:6px;font-size:0.7rem;font-weight:600;cursor:pointer;flex:1;"';
+                    const ministerLabel = isSelectedMinister ? '✓ Ministro' : '🎤 Ministro';
+                    const musicianLabel = isSelectedMusician ? '✓ Músico' : '🎸 Músico';
+                    actionsHtml = `
+                        <div style="display:flex;gap:0.35rem;margin-top:0.5rem;">
+                            <button onclick="toggleMinister(${m.id})" ${ministerBtnClass}>${ministerLabel}</button>
+                            <button onclick="toggleMusician(${m.id})" ${musicianBtnClass}>${musicianLabel}</button>
+                        </div>
+                    `;
+                } else {
+                    actionsHtml = `<div style="margin-top:0.5rem;font-size:0.7rem;color:var(--text-muted);text-align:center;padding:0.3rem;background:var(--surface-soft);border-radius:6px;"><i class="fas fa-calendar-times"></i> Indisponível nesta data</div>`;
+                }
+
+                return `
+                    <div style="background:${cardBg};border:2px solid ${cardBorder};border-radius:12px;padding:0.7rem;opacity:${cardOpacity};transition:all 0.2s;">
+                        <div style="display:flex;align-items:flex-start;gap:0.6rem;">
+                            <div style="width:36px;height:36px;border-radius:50%;background:var(--primary-gradient);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.78rem;flex-shrink:0;">${initials}</div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-weight:700;color:var(--text);font-size:0.85rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+                                <div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.15rem;">${roleLabel}</div>
+                            </div>
+                            ${isAvailable ? '<i class="fas fa-check-circle" style="color:var(--success);font-size:0.9rem;flex-shrink:0;"></i>' : ''}
+                        </div>
+                        ${actionsHtml}
+                    </div>
+                `;
+            }).join('') + '</div>';
+    }
+
+    // Toggle ministro (só 1)
+    function toggleMinister(memberId) {
+        if (selectedMinisterId === memberId) {
+            selectedMinisterId = null;
+        } else {
+            // Se já é músico, remove de músico (não pode ser os dois)
+            selectedMusicianIds = selectedMusicianIds.filter(id => id !== memberId);
+            selectedMinisterId = memberId;
+        }
+        renderMemberCards();
+        renderSelectedTeam();
+        syncSelectFields();
+    }
+
+    // Toggle músico (vários)
+    function toggleMusician(memberId) {
+        if (selectedMinisterId === memberId) {
+            // Se é ministro, não permite ser músico
+            showNotification('Este membro já é ministro. Remova-o de ministro primeiro.', 'info');
+            return;
+        }
+        if (selectedMusicianIds.includes(memberId)) {
+            selectedMusicianIds = selectedMusicianIds.filter(id => id !== memberId);
+        } else {
+            selectedMusicianIds.push(memberId);
+        }
+        renderMemberCards();
+        renderSelectedTeam();
+        syncSelectFields();
+    }
+
+    function removeMinisterFromScale() {
+        selectedMinisterId = null;
+        renderMemberCards();
+        renderSelectedTeam();
+        syncSelectFields();
+    }
+
+    function removeMusicianFromScale(memberId) {
+        selectedMusicianIds = selectedMusicianIds.filter(id => id !== memberId);
+        renderMemberCards();
+        renderSelectedTeam();
+        syncSelectFields();
+    }
+
+    // Renderiza o box "Equipe Montada" no topo
+    function renderSelectedTeam() {
+        const section = document.getElementById('selectedTeamSection');
+        const ministerBox = document.getElementById('selectedMinisterBox');
+        const ministerName = document.getElementById('selectedMinisterName');
+        const musiciansBox = document.getElementById('selectedMusiciansBox');
+        const badge = document.getElementById('teamCountBadge');
+
+        const total = (selectedMinisterId ? 1 : 0) + selectedMusicianIds.length;
+        badge.textContent = total + (total === 1 ? ' pessoa' : ' pessoas');
+
+        if (!selectedMinisterId && !selectedMusicianIds.length) {
+            section.style.display = 'none';
+            return;
+        }
+        section.style.display = 'block';
+
+        // Ministro
+        if (selectedMinisterId) {
+            const m = members.find(mem => mem.id === selectedMinisterId);
+            if (m) {
+                ministerName.textContent = m.name;
+                ministerBox.style.display = 'flex';
+            }
+        } else {
+            ministerBox.style.display = 'none';
+        }
+
+        // Músicos
+        if (selectedMusicianIds.length) {
+            musiciansBox.innerHTML = selectedMusicianIds.map(id => {
+                const m = members.find(mem => mem.id === id);
+                if (!m) return '';
+                const initials = (m.name || '?').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                return `
+                    <div style="display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0.75rem;background:white;border-radius:8px;border:1px solid var(--border);">
+                        <div style="width:28px;height:28px;border-radius:50%;background:var(--warning-soft);color:var(--warning);display:flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;">🎸</div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:0.68rem;color:var(--text-muted);font-weight:600;">MÚSICO</div>
+                            <div style="font-weight:700;color:var(--text);font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+                        </div>
+                        <button onclick="removeMusicianFromScale(${id})" style="background:var(--danger-soft);color:var(--danger);border:none;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:0.65rem;flex-shrink:0;" title="Remover">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            musiciansBox.innerHTML = '';
+        }
+    }
+
+    // Sincroniza com os selects ocultos (pra manter compatibilidade com saveScale existente)
+    function syncSelectFields() {
+        const ministerSelect = document.getElementById('scaleMinister');
+        const musiciansSelect = document.getElementById('scaleMusicians');
+
+        // Sincroniza ministro
+        Array.from(ministerSelect.options).forEach(opt => {
+            opt.selected = parseInt(opt.value) === selectedMinisterId;
+        });
+
+        // Sincroniza músicos
+        Array.from(musiciansSelect.options).forEach(opt => {
+            const id = parseInt(opt.value);
+            if (id) opt.selected = selectedMusicianIds.includes(id);
+        });
     }
 
     function updateScaleSelects() {
         if (!members || members.length === 0) return;
         const availableIds = new Set(availableMembers.map(m => m.id));
-
-        const ministerSelect = document.getElementById('scaleMinister');
         const allAvailable = members.filter(m => availableIds.has(m.id));
 
+        const ministerSelect = document.getElementById('scaleMinister');
         ministerSelect.innerHTML = '<option value="">Selecione um ministro</option>';
         if (!allAvailable.length) {
             ministerSelect.innerHTML += '<option value="" disabled>Nenhum membro disponível</option>';
@@ -4029,7 +4309,10 @@
         openNewEventModal, saveEvent, deleteEvent,
         openNewTitheModal, saveTithe, openNewBillModal, saveBill, payBill, deleteBill,
         openAddMemberModal, addMember, changeMemberRole, removeMember, createUserByLeader,
-        loadAvailableMembersForScale, loadSongsForCheckbox, scrollToCreateUser
+        loadAvailableMembersForScale, loadSongsForCheckbox, scrollToCreateUser,
+        filterMembersByRole, toggleMinister, toggleMusician,
+        removeMinisterFromScale, removeMusicianFromScale,
+        sendAvailabilityReminder
     });
 </script>
 </body>

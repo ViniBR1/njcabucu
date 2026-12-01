@@ -1,4 +1,5 @@
 
+
 // ============================================
 // ===== NJ CABUÇU - SERVIDOR COMPLETO =====
 // ============================================
@@ -580,13 +581,62 @@ const uploadFields = upload.fields([
 // ============================================
 // ===== ROTAS PWA =====
 // ============================================
-app.get('/manifest.json', (req, res) => {
-    const filePath = path.join(__dirname, 'public', 'manifest.json');
-    if (fs.existsSync(filePath)) {
-        res.setHeader('Content-Type', 'application/json');
-        res.sendFile(filePath);
-    } else {
-        res.status(404).json({ error: 'manifest.json não encontrado' });
+app.get('/manifest.json', async (req, res) => {
+    try {
+        // Busca a logo personalizada e título do site nas settings
+        const logoRow = await sql`SELECT value FROM site_settings WHERE key = 'site_logo'`;
+        const titleRow = await sql`SELECT value FROM site_settings WHERE key = 'site_title'`;
+        const siteLogo = logoRow[0]?.value || '';
+        const siteTitle = titleRow[0]?.value || 'NJ Cabuçu';
+
+        // Lê o manifest base do arquivo
+        const filePath = path.join(__dirname, 'public', 'manifest.json');
+        let manifest;
+        if (fs.existsSync(filePath)) {
+            manifest = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        } else {
+            // Manifest padrão caso o arquivo não exista
+            manifest = {
+                name: siteTitle,
+                short_name: siteTitle.substring(0, 12),
+                display: 'standalone',
+                start_url: '/',
+                theme_color: '#0D47A1',
+                background_color: '#000000',
+                icons: []
+            };
+        }
+
+        // Sobrescreve nome com título do site
+        manifest.name = siteTitle;
+        manifest.short_name = siteTitle.substring(0, 12);
+
+        // Se tem logo personalizada, usa ela em todos os ícones
+        if (siteLogo) {
+            manifest.icons = [
+                { src: siteLogo, sizes: '72x72', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '96x96', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '128x128', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '144x144', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '152x152', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '384x384', type: 'image/png', purpose: 'any maskable' },
+                { src: siteLogo, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ];
+        }
+
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.json(manifest);
+    } catch (error) {
+        // Fallback: serve o arquivo estático
+        const filePath = path.join(__dirname, 'public', 'manifest.json');
+        if (fs.existsSync(filePath)) {
+            res.setHeader('Content-Type', 'application/json');
+            res.sendFile(filePath);
+        } else {
+            res.status(404).json({ error: 'manifest.json não encontrado' });
+        }
     }
 });
 

@@ -5491,12 +5491,18 @@
     function renderKanbanCard(c) {
         const priorityLabel = { high: 'Alta', medium: 'Média', low: 'Baixa' }[c.priority || 'medium'];
         let dueHtml = '';
-        if (c.due_date) {
-            const due = new Date(c.due_date + 'T00:00:00');
-            const today = new Date(); today.setHours(0,0,0,0);
-            const diff = Math.round((due - today) / 86400000);
-            const cls = diff < 0 ? 'overdue' : (diff === 0 ? 'today' : '');
-            dueHtml = `<span class="meta-due ${cls}" title="Prazo"><i class="fas fa-calendar"></i> ${due.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' })}</span>`;
+        if (c.due_date && c.due_date !== '' && c.due_date !== null) {
+            // Garante formato YYYY-MM-DD
+            let dateStr = typeof c.due_date === 'string' ? c.due_date.split('T')[0] : '';
+            if (dateStr && dateStr.length >= 10) {
+                const due = new Date(dateStr + 'T00:00:00');
+                if (!isNaN(due.getTime())) {
+                    const today = new Date(); today.setHours(0,0,0,0);
+                    const diff = Math.round((due - today) / 86400000);
+                    const cls = diff < 0 ? 'overdue' : (diff === 0 ? 'today' : '');
+                    dueHtml = `<span class="meta-due ${cls}" title="Prazo"><i class="fas fa-calendar"></i> ${due.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' })}</span>`;
+                }
+            }
         }
         return `
             <div class="kanban-card priority-${c.priority || 'medium'}" draggable="true" data-id="${c.id}">
@@ -5581,7 +5587,7 @@
             document.getElementById('trelloCardDesc').value = c.description || '';
             document.getElementById('trelloCardStatus').value = c.status || 'todo';
             document.getElementById('trelloCardPriority').value = c.priority || 'medium';
-            document.getElementById('trelloCardDue').value = c.due_date ? c.due_date.split('T')[0] : '';
+            document.getElementById('trelloCardDue').value = c.due_date ? String(c.due_date).split('T')[0] : '';
         } else {
             trelloEditingId = null;
             titleEl.textContent = 'Nova Tarefa';

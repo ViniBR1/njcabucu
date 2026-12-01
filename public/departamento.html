@@ -4175,12 +4175,17 @@
         const role = document.getElementById('newUserRole').value;
         const department_id = document.getElementById('newUserDepartment').value;
         const resultDiv = document.getElementById('createUserResult');
-        resultDiv.style.display = 'none';
 
+        // ===== Validações ANTES de tudo (pra não travar em resultDiv null) =====
         if (!name) { showNotification('Digite o nome!', 'error'); return; }
         if (!email || !email.includes('@')) { showNotification('E-mail inválido!', 'error'); return; }
         if (!password || password.length < 6) { showNotification('Senha ≥ 6 caracteres!', 'error'); return; }
         if (!department_id) { showNotification('Selecione um departamento!', 'error'); return; }
+
+        // Esconde resultado anterior (null-safe)
+        if (resultDiv) resultDiv.style.display = 'none';
+
+        console.log('📝 Criando usuário:', { name, email, role, department_id });
 
         try {
             const response = await fetch('/api/users-by-leader', {
@@ -4188,11 +4193,26 @@
                 body: JSON.stringify({ name, email, password, role, department_id })
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Erro');
+            if (!response.ok) {
+                // ===== Mensagem amigável baseada no erro do servidor =====
+                let msg = data.error || 'Erro ao criar usuário';
+                if (msg.includes('E-mail já cadastrado')) {
+                    msg = `❌ Este e-mail já está cadastrado! Use outro e-mail ou peça ao pastor para resetar a senha.`;
+                } else if (msg.includes('Departamento')) {
+                    msg = `❌ Departamento inválido. Selecione um departamento da lista.`;
+                } else if (msg.includes('obrigatórios')) {
+                    msg = `❌ Preencha todos os campos obrigatórios (nome, email, senha).`;
+                } else if (msg.includes('Apenas líderes')) {
+                    msg = `❌ Você não tem permissão de líder. Peça ao pastor para te dar role 'lider'.`;
+                }
+                throw new Error(msg);
+            }
             const roleLabel = { 'lider': '👑 Líder', 'ministro': '🎤 Ministro', 'musico': '🎸 Músico', 'membro': '🙋 Membro' };
-            resultDiv.style.display = 'block';
-            resultDiv.className = 'notification success';
-            resultDiv.innerHTML = `✅ <strong>${name}</strong> criado!<br><span style="font-size:0.8rem;">${email} | Senha: ${password}</span>`;
+            if (resultDiv) {
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'notification success';
+                resultDiv.innerHTML = `✅ <strong>${name}</strong> criado!<br><span style="font-size:0.8rem;">${email} | Senha: ${password}</span>`;
+            }
             showNotification(`✅ ${name} criado!`, 'success');
             document.getElementById('newUserName').value = '';
             document.getElementById('newUserEmail').value = '';
@@ -4200,11 +4220,14 @@
             loadMembers();
             loadTeam();
             loadDepartmentsForSelect();
-            setTimeout(() => resultDiv.style.display = 'none', 8000);
+            setTimeout(() => { if (resultDiv) resultDiv.style.display = 'none'; }, 8000);
         } catch (e) {
-            resultDiv.style.display = 'block';
-            resultDiv.className = 'notification error';
-            resultDiv.innerHTML = `❌ ${e.message}`;
+            console.error('❌ Erro createUserByLeader:', e.message);
+            if (resultDiv) {
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'notification error';
+                resultDiv.innerHTML = `❌ ${e.message}`;
+            }
             showNotification('❌ ' + e.message, 'error');
         }
     }

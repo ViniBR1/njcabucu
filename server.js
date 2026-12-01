@@ -1,5 +1,4 @@
 
-
 // ============================================
 // ===== NJ CABUÇU - SERVIDOR COMPLETO =====
 // ============================================
@@ -2241,7 +2240,23 @@ app.post('/api/tithes', auth, async (req, res) => {
 
 app.get('/api/tithes', auth, async (req, res) => {
     try {
-        const tithes = await sql`SELECT * FROM tithes ORDER BY payment_date DESC`;
+        // Busca dízimos manuais + doações via PIX confirmadas (status='approved')
+        // Doações PIX pendentes NÃO aparecem no histórico (só na aba Doações/Pendentes)
+        const tithes = await sql`
+            SELECT id, member_id, member_name, visitor_email, visitor_phone,
+                   type, amount, payment_method, payment_date, description,
+                   received_by, created_at, 'manual' as source
+            FROM tithes
+            UNION ALL
+            SELECT id, NULL as member_id, user_name as member_name,
+                   user_email as visitor_email, user_phone as visitor_phone,
+                   type, amount, COALESCE(payment_method, 'pix') as payment_method,
+                   created_at as payment_date, NULL as description,
+                   NULL as received_by, created_at, 'pix' as source
+            FROM donations
+            WHERE status = 'approved'
+            ORDER BY payment_date DESC
+        `;
         res.json(tithes);
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -2250,10 +2265,16 @@ app.get('/api/tithes', auth, async (req, res) => {
 
 app.get('/api/tithes/summary', auth, async (req, res) => {
     try {
+        // Soma dízimos manuais + doações PIX confirmadas
         const result = await sql`
-            SELECT type, COUNT(*) as count, SUM(amount) as total FROM tithes GROUP BY type
+            SELECT type, COUNT(*) as count, SUM(amount) as total FROM (
+                SELECT type, amount FROM tithes
+                UNION ALL
+                SELECT type, amount FROM donations WHERE status = 'approved'
+            ) combined
+            GROUP BY type
         `;
-        const total = result.reduce((sum, r) => sum + parseFloat(r.total), 0);
+        const total = result.reduce((sum, r) => sum + parseFloat(r.total || 0), 0);
         res.json({ by_type: result, total });
     } catch (error) {
         res.status(500).json({ error: error.message });

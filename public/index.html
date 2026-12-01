@@ -1,6 +1,5 @@
 
 
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -53,6 +52,7 @@
             --font-display: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
             --header-h: 66px;
             --max-width: 1200px;
+            --max-width-desktop: 1280px;
             --fab-bottom: 28px;
             --btn-dark-bg: linear-gradient(135deg, #0b1220, #1e293b);
             --btn-dark-hover: linear-gradient(135deg, #1a2333, #2d3f57);
@@ -74,6 +74,9 @@
             -webkit-font-smoothing: antialiased;
             padding-bottom: calc(75px + env(safe-area-inset-bottom, 0px));
             overflow-x: hidden;
+        }
+        @media (min-width: 769px) {
+            body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
         }
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #eef2f8; }
@@ -164,6 +167,9 @@
             position: fixed;
             bottom: calc(var(--fab-bottom) + 198px);
             right: 24px;
+        }
+        @media (min-width: 769px) {
+            .install-fab { left: 100px; right: auto; bottom: var(--fab-bottom); }
             background: linear-gradient(135deg, #0b1220, #1e293b); color: #fff; border: none;
             padding: 14px 24px; border-radius: 50px; font-weight: 600; font-size: 14px;
             cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.35); z-index: 99998;
@@ -197,6 +203,58 @@
             position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
             height: var(--header-h);
             box-shadow: 0 1px 0 rgba(0,212,255,.08), 0 8px 32px rgba(0,0,0,.35);
+        }
+        /* ===== DESKTOP: Header com logo centralizado ===== */
+        @media (min-width: 769px) {
+            .header {
+                padding: 0 2rem;
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                align-items: center;
+                gap: 1.5rem;
+            }
+            .header > .logo {
+                grid-column: 2;
+                justify-self: center;
+            }
+            .header-actions {
+                grid-column: 3;
+                justify-self: end;
+            }
+            .menu-toggle { display: none !important; }
+            /* Elemento decorativo à esquerda do header no desktop */
+            .header-left-desktop {
+                grid-column: 1;
+                justify-self: start;
+                display: flex;
+                align-items: center;
+                gap: .6rem;
+                color: rgba(255,255,255,.5);
+                font-size: .72rem;
+                font-weight: 500;
+                font-style: italic;
+                max-width: 320px;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+            .header-left-desktop i {
+                color: var(--neon-blue);
+                font-size: .9rem;
+                flex-shrink: 0;
+                opacity: .8;
+            }
+            .header-verse {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+        @media (max-width: 768px) {
+            .header-left-desktop { display: none; }
+        }
+        @media (min-width: 769px) and (max-width: 1100px) {
+            .header-left-desktop { display: none; }
+            .header { grid-template-columns: 1fr auto 1fr; }
         }
         .header::after {
             content: ''; position: absolute; bottom: -1px; left: 10%; right: 10%; height: 1px;
@@ -301,6 +359,19 @@
             border-bottom: 1px solid rgba(0,212,255,.08); transition: var(--transition);
         }
         .main-nav.mobile-open { display: none; }
+        /* ===== DESKTOP: Nav sempre visivel e centralizada ===== */
+        @media (min-width: 769px) {
+            .main-nav {
+                display: flex !important;
+                justify-content: center;
+                padding: .5rem 1rem;
+                gap: .25rem;
+            }
+            .nav-btn {
+                font-size: .72rem;
+                padding: .45rem 1rem;
+            }
+        }
         .nav-btn {
             background: transparent; border: none; padding: .35rem .8rem; border-radius: var(--radius-full);
             font-weight: 600; cursor: pointer; transition: var(--transition); font-size: .66rem;
@@ -321,6 +392,11 @@
             padding-top: calc(var(--header-h) + 34px);
             padding-bottom: 0;
         }
+        @media (min-width: 769px) {
+            .top-black {
+                padding-top: calc(var(--header-h) + 52px);
+            }
+        }
         .hero-wrap { max-width: 100%; margin: 0; padding: 0; background: #000; position: relative; }
         .hero {
             position: relative; width: 100%;
@@ -328,6 +404,16 @@
             max-height: 680px;
             min-height: 380px;
             overflow: hidden; border-radius: 0; background: #000; isolation: isolate;
+        }
+        @media (min-width: 769px) {
+            .hero { max-height: 540px; min-height: 400px; }
+            .hero-content { max-width: 760px; padding: 2.5rem 4rem 3rem; }
+            .hero-content h1 { font-size: clamp(2rem, 4vw, 3rem); }
+            .hero-content p { font-size: clamp(.95rem, 1.6vw, 1.1rem); max-width: 620px; }
+            .hero-content .btn { font-size: .95rem; padding: .8rem 2rem; }
+            .hero-controls { left: 4rem; bottom: 1.5rem; }
+            .hero-arrows { padding: 0 2rem; }
+            .hero-arrow { width: 48px; height: 48px; font-size: .95rem; }
         }
         /* Vinheta cinematográfica ao redor do hero */
         .hero::after {
@@ -531,6 +617,13 @@
 
         /* ===== COUNTDOWN ===== */
         .countdown-section { max-width: var(--max-width); margin: 1.4rem auto 1rem; padding: 0 1rem; }
+        @media (min-width: 769px) {
+            .countdown-section { margin: 2rem auto 1.5rem; }
+            .countdown-bar { padding: 1.5rem 2rem; }
+            .countdown-bar .countdown-timer .time-block { min-width: 80px; padding: .6rem 1rem; }
+            .countdown-bar .countdown-timer .time-block .num { font-size: 2rem; }
+            .countdown-bar .countdown-label { font-size: .72rem; }
+        }
         .countdown-bar {
             background: linear-gradient(135deg, #0a0f1e, #0f1d3a 60%, #0D47A1);
             padding: 1rem 1.4rem; border-radius: var(--radius);
@@ -751,6 +844,10 @@
         @media (max-width: 1024px) {
             .apps-grid { grid-template-columns: repeat(3, 1fr); }
         }
+        @media (min-width: 1025px) {
+            .apps-grid { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+            .app-card { min-height: 130px; }
+        }
         @media (max-width: 640px) {
             .apps-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -904,10 +1001,33 @@
             padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
             z-index: 999;
             transform: translateY(100%);
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            visibility: hidden;
+            pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.4s;
             box-shadow: 0 -10px 40px rgba(0,0,0,0.15);
             max-height: 80vh;
             overflow-y: auto;
+        }
+        .more-menu.open {
+            transform: translateY(0);
+            visibility: visible;
+            pointer-events: auto;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0s;
+        }
+        @media (min-width: 769px) {
+            .more-menu {
+                max-width: 760px;
+                left: 50%;
+                right: auto;
+                transform: translate(-50%, 100%);
+                border-radius: 24px 24px 0 0;
+                padding: 2rem 2rem calc(2rem + env(safe-area-inset-bottom, 0px));
+            }
+            .more-menu.open { transform: translate(-50%, 0); visibility: visible; pointer-events: auto; }
+            .more-menu-grid { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+            .more-menu-item { padding: 1.2rem .8rem; font-size: .78rem; }
+            .more-menu-item i { font-size: 1.6rem; }
+            .more-menu-title { font-size: 1.2rem; margin-bottom: 1.6rem; }
         }
         .more-menu.open {
             transform: translateY(0);
@@ -1073,23 +1193,30 @@
             .more-menu-item i { font-size: 1.2rem; }
         }
         @media (min-width: 769px) {
-            /* Desktop: bottom nav pode ficar maior */
+            /* Desktop: bottom nav centralizada, maior e flutuante */
             .bottom-nav {
-                max-width: 480px;
+                max-width: 720px;
                 left: 50%;
                 transform: translateX(-50%);
-                border-radius: 18px 18px 0 0;
+                border-radius: 22px 22px 0 0;
                 margin: 0 auto;
                 box-shadow: 0 -8px 30px rgba(15,23,42,0.12);
+                padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
             }
-            .bottom-nav-btn { font-size: 0.7rem; }
-            .bottom-nav-btn i { font-size: 1.2rem; }
+            .bottom-nav-btn { font-size: 0.72rem; min-height: 56px; }
+            .bottom-nav-btn i { font-size: 1.25rem; }
+            .bottom-nav-btn span { font-size: 0.62rem; }
         }
 
         /* ===== SECTION BASE ===== */
         .section { max-width: var(--max-width); margin: 1.6rem auto; padding: 0 1rem; scroll-margin-top: 110px; }
         .section-header { text-align: center; margin-bottom: 1.2rem; }
         .section-header h2 { font-size: clamp(1.3rem, 3vw, 1.7rem); }
+        @media (min-width: 769px) {
+            .section-header { margin-bottom: 2rem; }
+            .section-header h2 { font-size: clamp(1.6rem, 2.5vw, 2rem); }
+            .section { margin: 2.5rem auto; }
+        }
 
         /* ===== NAVEGAÇÃO RÁPIDA (chips clicáveis) ===== */
         .quick-nav {
@@ -1219,6 +1346,11 @@
             padding: 1.5rem 1rem 5rem;
             min-height: calc(100vh - 80px);
         }
+        @media (min-width: 769px) {
+            .section-modal-body { padding: 2.5rem 2rem 6rem; }
+            .section-modal-header { padding: 1.2rem 2rem; }
+            .section-modal-title { font-size: 1.25rem; }
+        }
         body.section-modal-open {
             overflow: hidden;
         }
@@ -1261,6 +1393,9 @@
         }
 
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.2rem; }
+        @media (min-width: 769px) {
+            .grid { gap: 1.8rem; }
+        }
 
         /* ===== CARD BASE PROFISSIONAL ===== */
         .card {
@@ -1360,6 +1495,16 @@
             grid-template-columns: 1.4fr 1fr 1fr;
             grid-template-rows: auto auto;
             gap: 1rem;
+        }
+        @media (min-width: 769px) {
+            .about-bento { gap: 1.5rem; }
+            .about-card-featured { min-height: 340px; padding: 2rem; }
+            .about-card-featured h3 { font-size: 1.7rem; }
+            .about-card-featured p { font-size: 1.05rem; }
+            .about-icon-large { width: 72px; height: 72px; font-size: 1.9rem; }
+            .about-card { padding: 1.8rem; }
+            .about-card h3 { font-size: 1.15rem; }
+            .about-card p { font-size: .92rem; }
         }
         .about-card {
             background: #fff;
@@ -1490,6 +1635,13 @@
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 1.2rem;
             margin-bottom: 1.6rem;
+        }
+        @media (min-width: 769px) {
+            .registration-cards { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2.5rem; }
+            .reg-card { padding: 2rem 1.5rem 1.6rem; }
+            .reg-card-icon { width: 60px; height: 60px; font-size: 1.5rem; }
+            .reg-card h3 { font-size: 1.1rem; }
+            .reg-card p { font-size: .85rem; }
         }
         .reg-card {
             position: relative;
@@ -2071,6 +2223,10 @@
             display: flex; justify-content: center; align-items: center; gap: 1rem;
             flex-wrap: wrap;
         }
+        @media (min-width: 769px) {
+            .store-actions-bar { margin-top: 2.5rem; }
+            .store-cart-btn { min-width: 340px; }
+        }
         .store-cart-btn {
             display: inline-flex !important; align-items: center; gap: 1rem !important;
             padding: .85rem 1.6rem .85rem 1.1rem !important;
@@ -2270,6 +2426,12 @@
             grid-template-columns: 1.2fr .8fr;
             gap: 2rem;
             align-items: start;
+        }
+        @media (min-width: 769px) {
+            .checkout-body { padding: 3rem 2rem 5rem; gap: 2.5rem; }
+            .checkout-section-card { padding: 2rem; }
+            .checkout-summary-card { padding: 2rem; }
+            .checkout-section-title { font-size: 1.05rem; }
         }
 
         .checkout-main {
@@ -2681,6 +2843,11 @@
             margin: 1rem 0; border: 1px solid rgba(13,71,161,.08);
             position: relative; overflow: hidden;
         }
+        @media (min-width: 769px) {
+            .verse-block { padding: 3rem 3rem; margin: 1.5rem 0; }
+            .verse-block .verse-text { font-size: 1.2rem; }
+            .verse-block .verse-ref { font-size: .95rem; }
+        }
         .verse-block::before {
             content: '\201C'; position: absolute; top: -.2em; left: .2em;
             font-size: 7rem; color: rgba(13,71,161,.07); font-family: Georgia, serif; line-height: 1;
@@ -2701,6 +2868,12 @@
             gap: 1.4rem;
             max-width: 1000px;
             margin: 0 auto;
+        }
+        @media (min-width: 769px) {
+            .schedule-grid { gap: 2rem; max-width: 1100px; }
+            .schedule-card { padding: 2rem 1.8rem 1.6rem; }
+            .schedule-card .sched-icon { width: 54px; height: 54px; font-size: 1.4rem; }
+            .schedule-card .sched-day { font-size: 1.2rem; }
         }
         .schedule-card {
             position: relative;
@@ -2848,6 +3021,12 @@
             border: 1px solid rgba(13,71,161,.1); box-shadow: var(--shadow-sm);
             transition: var(--transition); cursor: pointer;
         }
+        @media (min-width: 769px) {
+            .address-card { padding: 2.5rem 2rem; max-width: 720px; }
+            .address-card .address-text { font-size: 1.1rem; }
+            .address-card .address-actions { gap: 1rem; margin-top: 1.2rem; }
+            .btn-map { padding: .6rem 1.5rem; font-size: .82rem; }
+        }
         .address-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
         .address-card .address-icon { font-size: 2rem; color: var(--primary); margin-bottom: .4rem; }
         .address-card .address-text { font-size: .95rem; font-weight: 700; color: var(--ink); }
@@ -2869,6 +3048,12 @@
             opacity: .6;
         }
         .footer-content { max-width: var(--max-width); margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1.6fr; gap: 2rem; }
+        @media (min-width: 769px) {
+            .footer { padding: 4rem 2rem 1.6rem; margin-top: 5rem; }
+            .footer-content { gap: 3rem; }
+            .footer h4 { font-size: .9rem; }
+            .footer p, .footer a { font-size: .88rem; }
+        }
         .footer h4 { font-size: .8rem; margin-bottom: .8rem; color: #93c5fd; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
         .footer p, .footer a { opacity: .75; line-height: 1.8; font-size: .8rem; color: #cbd5e1; text-decoration: none; transition: color .3s, opacity .3s; }
         .footer a:hover { opacity: 1; color: #fff; }
@@ -2911,6 +3096,15 @@
             box-shadow: 0 8px 28px rgba(13,71,161,.45), 0 0 0 4px rgba(255,255,255,.15);
             border: 2px solid rgba(255,255,255,.25);
             animation: cartFabPulse 2.5s ease-in-out infinite;
+        }
+        /* ===== DESKTOP: FABs no canto esquerdo, nao conflitam com bottom nav centralizada ===== */
+        @media (min-width: 769px) {
+            .fab-whatsapp { bottom: var(--fab-bottom); left: 24px; right: auto; }
+            .fab-prayer { bottom: calc(var(--fab-bottom) + 70px); left: 24px; right: auto; }
+            .fab-donation { bottom: calc(var(--fab-bottom) + 140px); left: 24px; right: auto; }
+            .fab-cart { bottom: calc(var(--fab-bottom) + 210px); left: 24px; right: auto; }
+            .fab { width: 58px; height: 58px; font-size: 1.5rem; }
+            .fab-cart { width: 64px; height: 64px; font-size: 1.6rem; }
         }
         @keyframes cartFabPulse {
             0%, 100% { box-shadow: 0 8px 28px rgba(13,71,161,.45), 0 0 0 4px rgba(255,255,255,.15); }
@@ -3035,6 +3229,13 @@
             max-width: 1080px; margin: 0 auto; padding: 1rem 1.4rem 4rem;
             display: grid; grid-template-columns: 320px 1fr; gap: 1.6rem;
             align-items: start;
+        }
+        @media (min-width: 769px) {
+            .bible-page-main { max-width: 1200px; padding: 2rem 2rem 5rem; gap: 2.5rem; }
+            .bible-sidebar { padding: 2rem; }
+            .bible-reader { padding: 2.5rem 3rem; min-height: 600px; }
+            .bible-reader-title { font-size: 1.8rem; }
+            .bible-reader-content { font-size: 1.15rem; line-height: 1.9; }
         }
         .bible-sidebar {
             position: sticky; top: 96px;
@@ -3368,6 +3569,10 @@
         .live-info-box .live-dot { color: #ff0000; font-size: .5rem; animation: pulse-live 1.5s infinite; }
 
         .tithe-options { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+        @media (min-width: 769px) {
+            .tithe-options { gap: 1.5rem; }
+            .btn-donation { padding: 1rem 2.5rem; font-size: 1rem; }
+        }
         .btn-donation {
             background: var(--primary-gradient); color: #fff; border: none; padding: .85rem 2rem;
             font-size: .9rem; border-radius: 14px; cursor: pointer; transition: var(--transition);
@@ -3489,7 +3694,60 @@
             .checkout-header-title small { font-size: .55rem; }
             .checkout-back-btn { width: 34px; height: 34px; font-size: .85rem; }
         }
-    </style>
+    
+
+        /* ===== MID DESKTOP (769-1024px): bottom nav still visible but compact ===== */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .bottom-nav { max-width: 600px; }
+            .bottom-nav-btn { font-size: 0.65rem; min-height: 52px; }
+            .bottom-nav-btn i { font-size: 1.15rem; }
+            .bottom-nav-btn span { font-size: 0.58rem; }
+        }
+
+        /* ===== DESKTOP LAYOUT ENHANCEMENTS (added) ===== */
+        @media (min-width: 1025px) {
+            /* Container centralizado e mais largo em telas grandes */
+            .section { max-width: var(--max-width-desktop); }
+            .countdown-section { max-width: var(--max-width-desktop); }
+            .services-quick { max-width: var(--max-width-desktop); }
+            .apps-grid { max-width: var(--max-width-desktop); }
+            .quick-nav { max-width: var(--max-width-desktop); }
+            .footer-content { max-width: var(--max-width-desktop); }
+
+            /* Mais respiro entre secoes */
+            .section { margin: 3rem auto; }
+
+            /* Botoes de acao centralizados */
+            .tithe-options,
+            .store-actions-bar,
+            .address-actions {
+                justify-content: center;
+            }
+
+            /* Header com mais respiro lateral */
+            .header { padding: 0 3rem; }
+            .header-actions { gap: .6rem; }
+            .header-actions .btn { font-size: .78rem; padding: .5rem 1.1rem; }
+            .btn-icon-circle { width: 42px; height: 42px; font-size: 1.05rem; }
+
+            /* ===== Em telas grandes, esconder a bottom-nav (a top-nav ja e suficiente) ===== */
+            .bottom-nav { display: none !important; }
+            body { padding-bottom: 2rem !important; }
+
+            /* Esconder o banner de instalacao em desktop - usar so o FAB discreto */
+            .install-banner { display: none !important; }
+
+            /* Garantir que o main-content tem respiro lateral suficiente */
+            #mainContent { max-width: 100%; }
+
+            /* Centralizar os botoes de acao dentro das secoes */
+            .reg-form-wrap { max-width: 640px; margin: 0 auto; }
+        }
+        @media (min-width: 1440px) {
+            .section { max-width: 1320px; }
+            body { font-size: 1rem; }
+        }
+        </style>
 </head>
 <body>
 
@@ -3504,6 +3762,10 @@
     </div>
 
     <header class="header" id="mainHeader">
+        <div class="header-left-desktop" aria-hidden="true">
+            <i class="fas fa-church"></i>
+            <span class="header-verse">"E conhecereis a verdade, e a verdade vos libertará."</span>
+        </div>
         <a href="/" class="logo">
             <div class="logo-icon-css" id="mainLogoIcon">NJ</div>
             <span>NJ Cabuçu <small>Igreja</small></span>

@@ -2149,7 +2149,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            z-index: 10000;
+            z-index: 10015;
             background: #f5f7fb;
             overflow-y: auto;
             animation: checkoutSlideIn .4s cubic-bezier(.4,0,.2,1);
@@ -6078,7 +6078,7 @@
                         }
                         return `
                             <div class="reflection-card">
-                                ${videoId ? `<div class="video-wrapper"><iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen loading="lazy"></iframe></div>` : `<div class="video-wrapper" style="background:#333;display:flex;align-items:center;justify-content:center;color:#888;font-size:0.8rem;">🎥 Vídeo indisponível</div>`}
+                                ${videoId ? `<div class="video-wrapper"><iframe src="https://www.youtube.com/embed/${videoId}?modestbranding=1&rel=0&showinfo=0&playsinline=1&iv_load_policy=3" allowfullscreen loading="lazy" style="border:0;"></iframe></div>` : `<div class="video-wrapper" style="background:#333;display:flex;align-items:center;justify-content:center;color:#888;font-size:0.8rem;">🎥 Vídeo indisponível</div>`}
                                 <div class="info">
                                     <h4>${item.title || 'Reflexão'}</h4>
                                     <p>${item.description || ''}</p>

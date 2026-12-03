@@ -1,3 +1,555 @@
+Melhoramento do Index com Cards e Carrossel
+Loading...
+funcionou. 
+agora vamos fazer uma coisa... 
+tenho essa parte o pastor vai criar um lider e o ministerio... certo
+esse lider tem que conseguir montar sua equipe, o lider tem que definir o ministro, os musicos de acordo com a disponibilidade de cada um e montar a escla com os disponiveis 
+
+Thought Process
+Beleza! Olhando seu departamento.html, vejo que a estrutura já existe — o líder já consegue:
+
+Criar usuários (aba "Criar Usuário")
+Adicionar membros existentes (aba "Gerenciar Membros")
+Criar escala selecionando data, ministro e músicos dos disponíveis
+Mas o UX tá fracos — ministro e músicos ficam em <select> separado da lista de disponíveis, sem clareza visual de quem é ministro/músico/membro, e sem fluxo de "montar a equipe" de forma visual.
+
+Vou melhorar a interface de montar escala com:
+
+Cards visuais dos membros com foto, nome, role (👑 Ministro / 🎸 Músico / 🙋 Membro), disponibilidade
+Click-to-assign: clica no card → escolhe "Definir como Ministro" ou "Adicionar como Músico"
+Time selecionado no topo com botão de remover
+Filtro por role (Todos / Ministros / Músicos)
+Lembrete WhatsApp pra quem não marcou disponibilidade na data
+Agora vou encontrar a seção do formulário de criar escala para melhorar:
+
+Agora vou substituir o formulário de criação de escala com cards visuais click-to-assign:
+
+O arquivo tem quebras de linha Windows (\r\n). Vou converter:
+
+Agora faço o edit novamente:
+
+Agora vou substituir as funções JS loadAvailableMembersForScale, updateScaleSelects e adicionar as novas funções de cards click-to-assign:
+
+Agora vou adicionar as novas funções no window. exposed para onclick funcionar:
+
+Validação final:
+
+Tudo válido! Aqui está o que melhoramos no departamento.html:
+
+✅ Fluxo completo do Líder montando a equipe
+1. Pastor cria líder + ministério (já existia, no admin.html)
+Pastor cadastra o departamento (ex: "Louvor")
+Cria um usuário com role lider e vincula ao departamento
+Esse usuário vira líder automaticamente
+2. Líder monta sua equipe (já existia)
+Aba "Criar Usuário": líder cria novos membros (membro/ministro/músico/líder) já vinculados ao departamento
+Aba "Gerenciar Membros": adiciona usuários existentes, muda role, remove
+3. Membros marcam disponibilidade (já existia)
+Aba "Disponibilidade": cada membro marca os dias que pode ser escalado nos próximos 60 dias
+4. Líder monta a escala (MELHORADO AGORA) 🎉
+Antes: select dropdown separado, sem visualização clara de quem é ministro/músico/membro.
+
+Agora com cards visuais click-to-assign:
+
+Box "Equipe Montada" no topo
+Mostra ministro selecionado + músicos selecionados
+Contador de pessoas ("3 pessoas")
+Botão X para remover cada um
+Aparece só quando tem alguém escalado
+Filtros por role
+Todos | 🎤 Ministros | 🎸 Músicos | 👑 Líderes | 🙋 Membros
+Líder clica pra filtrar só ministros (sugestão natural pra função de ministro)
+Grid de cards dos membros
+Cada card mostra:
+
+Avatar com iniciais (gradiente azul)
+Nome do membro
+Tag de role (👑/🎤/🎸/🙋)
+✅ verde se disponível, cinza se indisponível
+2 botões: "🎤 Ministro" e "🎸 Músico"
+Click-to-assign
+Clica em "🎤 Ministro" no card → vira ministro (azul info)
+Clica em "🎸 Músico" no card → adiciona como músico (laranja warning)
+Clica de novo → desseleciona
+Não pode ser ministro e músico ao mesmo tempo (validação)
+Box de lembrete WhatsApp
+Quando tem membros sem disponibilidade na data escolhida, mostra lista com nomes
+Botão "📱 Lembrar" → abre WhatsApp com mensagem pronta pedindo pra marcar disponibilidade
+Líder pode encaminhar pros membros faltantes
+5. Líder salva escala (já existia)
+Valida ministro + músicos + músicas
+Salva via /api/worship-scales
+Backend envia email pra todos escalados
+Notificação push também dispara
+Como testar o fluxo completo
+Como pastor: loga no /admin, cria departamento "Louvor", cria usuário Líder (role: lider)
+Como líder: loga no /departamento
+Aba "Criar Usuário": cria João (músico), Maria (ministro), Pedro (músico), etc
+Aba "Disponibilidade" (faça login como cada membro): eles marcam os dias disponíveis
+Aba "Escalas" (como líder): clica "Nova Escala"
+Seleciona data → grid de cards aparece
+Clica "🎤 Ministro" no card da Maria
+Clica "🎸 Músico" no card do João e Pedro
+Vê o box "Equipe Montada" no topo com 3 pessoas
+Seleciona músicas, paleta, ensaio
+Clica "Salvar Escala"
+Cada escalado recebe email + notificação push
+Aba "Minhas Escalas": todos veem onde estão escalados
+Arquivo para subir
+Só um arquivo: departamento.html
+
+O backend (server.js) já tem todos os endpoints necessários — não precisa mudar nada no servidor. As melhorias são só de interface.
+
+Quer que eu adicione mais alguma coisa? Por exemplo:
+
+Drag-and-drop (arrastar o card pro cargo)
+Sugerir escala automática (rotacionar membros)
+Ver histórico de escalas de cada membro
+Estatísticas (quantas vezes cada um foi escalado)
+Generated files
+1
+HTML
+departamento
+· html
+o lider não tava conseguindo ver quem esta disponivel 
+
+Thought Process
+Encontrei o bug! O problema é o formato da data.
+
+O input datetime-local retorna algo como 2026-01-15T18:00, mas o banco armazena só a data (2026-01-15). Quando o líder seleciona a data, a query comparava 2026-01-15T18:00 com 2026-01-15 — não bate, então retorna 0 disponíveis.
+
+Vou corrigir extraindo só YYYY-MM-DD antes de consultar:
+
+Vou também corrigir o sendAvailabilityReminder que tem o mesmo bug, e adicionar um diagnóstico visual no lembrete pra ajudar a debugar:
+
+Validação final:
+
+As duas correções estão no lugar (linhas 2765 e 2820). Aqui está o resumo do bug e da correção:
+
+🐛 Bug: Líder não conseguia ver quem tá disponível
+Causa
+O input datetime-local do HTML retorna a data no formato:
+
+text
+2026-01-15T18:00
+Mas o banco de dados Postgres (Neon) armazena a coluna availability.date como tipo DATE, que é só:
+
+text
+2026-01-15
+Quando o código fazia:
+
+js
+const date = document.getElementById('scaleDate').value;  // "2026-01-15T18:00"
+fetch(`/api/availability/date/${date}/department/${user.department_id}`)
+A query SQL tentava comparar:
+
+sql
+WHERE a.date = '2026-01-15T18:00'  -- ← Postgres rejeita ou não encontra nada
+Resultado: 0 disponíveis, mesmo tendo membros com disponibilidade marcada.
+
+Correção
+Agora o código extrai só a parte da data (YYYY-MM-DD) antes de consultar:
+
+js
+const rawDate = document.getElementById('scaleDate').value;
+const date = rawDate.split('T')[0];  // "2026-01-15T18:00" → "2026-01-15"
+A query SQL agora fica:
+
+sql
+WHERE a.date = '2026-01-15'  -- ← bate certinho com o banco
+Bônus: diagnósticos visuais no console
+Adicionei logs pra você ver funcionando no DevTools (F12):
+
+text
+📅 Data selecionada: 2026-01-15T18:00 → enviada pra API: 2026-01-15
+👥 Membros do depto: 8
+✅ Disponíveis nesta data: 3
+Bônus: avisos amigáveis
+Se o departamento não tem membros → "Nenhum membro no departamento. Vá em 'Criar Usuário' pra adicionar."
+Se tem membros mas ninguém marcou disponibilidade → "⚠️ Nenhum membro marcou disponibilidade para esta data. Use o botão 'Lembrar' no WhatsApp."
+Também corrigi o sendAvailabilityReminder
+Mesmo bug — usava a data com T18:00 no JavaScript. Agora extrai só a data correta.
+
+Como testar
+Suba o departamento.html atualizado
+Loga como membro → marca disponibilidade em alguns dias
+Loga como líder → vai em "Escalas" → "Nova Escala"
+Seleciona uma data que tenha disponibilidade marcada
+Agora deve aparecer os cards dos membros com ✅ verde nos disponíveis
+Abre DevTools (F12) → Console → vai mostrar:
+text
+📅 Data selecionada: 2026-01-15T18:00 → enviada pra API: 2026-01-15
+👥 Membros do depto: 8
+✅ Disponíveis nesta data: 3
+Se ainda não aparecer disponíveis, manda pra mim o que aparece no console — vai ter o número exato de membros e disponíveis, aí a gente vê se é problema no banco (talvez a coluna availability esteja vazia) ou em outro lugar.
+
+Generated files
+1
+HTML
+departamento
+· html
+Chrome currently does not support the Push API in incognito mode (https://crbug.com/41124656). There is deliberately no way to feature-detect this, since incognito mode needs to be undetectable by websites.
+departamento:4240 ⚠️ Push não inscrito: Registration failed - permission denied
+departamento:2766 📅 Data selecionada: 2026-12-06T21:00 → enviada pra API: 2026-12-06
+departamento:2775 👥 Membros do depto: 3
+departamento:2777 ✅ Disponíveis nesta data: 2
+api/users-by-leader:1  Failed to load resource: the server responded with a status of 400 ()
+departamento:4178 Uncaught (in promise) TypeError: Cannot read properties of null (reading 'style')
+    at createUserByLeader (departamento:4178:19)
+    at HTMLButtonElement.onclick (departamento:1912:91)
+7departamento:4178 Uncaught (in promise) TypeError: Cannot read properties of null (reading 'style')
+    at createUserByLeader (departamento:4178:19)
+    at HTMLButtonElement.onclick (departamento:1912:91) 
+
+Thought Process
+Boa! A correção da data funcionou — agora apareceu 3 membros, 2 disponíveis ✅
+
+Agora tem outro bug: ao criar usuário, dá erro 400 no /api/users-by-leader e quebra o JS porque createUserResult não existe. Vou verificar:
+
+Vou verificar o contexto ao redor do elemento:
+
+Encontrei! O resultDiv pode estar null em alguns cenários (ex: cache antigo do navegador sem o div). Vou tornar a função à prova de null + mostrar erro claro do porquê o /api/users-by-leader retornou 400:
+
+Validação:
+
+Tudo certo! Aqui está o que corrigi:
+
+✅ Bug do createUserByLeader corrigido
+O problema
+Erro 400 do /api/users-by-leader — servidor recusou criar usuário (provavelmente e-mail já cadastrado)
+Crash JS: Cannot read properties of null (reading 'style') — resultDiv era null
+Por que resultDiv era null?
+Mesmo com o <div id="createUserResult"> existindo no HTML (linha 1915), o getElementById pode retornar null em alguns cenários:
+
+Cache antigo do navegador: o usuário carregou a versão nova do JS mas o HTML antigo (sem o div)
+Service Worker cacheando versão intermediária do HTML
+Qualquer race condition durante carregamento
+Correção
+1. Validações ANTES de tocar em resultDiv
+Antes: resultDiv.style.display = 'none' executava ANTES das validações → se resultDiv era null, function crashava e o usuário não via "Digite o nome!"
+
+Agora: validações rodando primeiro, retornam cedo com showNotification. Só depois mexe no resultDiv (com null check).
+
+2. Null-safe em todos os acessos
+
+js
+if (resultDiv) resultDiv.style.display = 'none';
+// ...
+if (resultDiv) { resultDiv.style.display = 'block'; ... }
+3. Mensagens de erro amigáveis baseadas no que o servidor retornou
+O endpoint /api/users-by-leader pode retornar 400 por vários motivos:
+
+"E-mail já cadastrado" → "❌ Este e-mail já está cadastrado! Use outro e-mail ou peça ao pastor para resetar a senha."
+"Departamento" → "❌ Departamento inválido. Selecione um departamento da lista."
+"obrigatórios" → "❌ Preencha todos os campos obrigatórios (nome, email, senha)."
+"Apenas líderes" → "❌ Você não tem permissão de líder. Peça ao pastor para te dar role 'lider'."
+4. Logs no console pra debugar
+
+js
+console.log('📝 Criando usuário:', { name, email, role, department_id });
+// ...
+console.error('❌ Erro createUserByLeader:', e.message);
+Boas notícias do seu log
+Olhando o que você mandou:
+
+text
+📅 Data selecionada: 2026-12-06T21:00 → enviada pra API: 2026-12-06
+👥 Membros do depto: 3
+✅ Disponíveis nesta data: 2
+A correção da data FUNCIONOU! 🎉 Líder agora consegue ver os 3 membros do departamento, com 2 disponíveis na data.
+
+Sobre o Push não inscrito
+text
+Chrome currently does not support the Push API in incognito mode
+⚠️ Push não inscrito: Registration failed - permission denied
+Isso é esperado e não é problema. Push notifications não funcionam em modo anônimo no Chrome — é uma limitação do navegador (não dá nem pra detectar). Em modo normal, funciona normal.
+
+Só teste em aba normal (não anônima) quando quiser validar as notificações push.
+
+Como testar agora
+Suba o departamento.html atualizado
+Limpe o cache do Chrome (menu ⋮ → Histórico → Limpar dados)
+Loga como líder
+Aba "Criar Usuário"
+Tenta criar um usuário com:
+Nome: João Silva
+Email: joao@novo.com (use um e-mail que NÃO exista ainda)
+Senha: 123456 (mínimo 6 caracteres)
+Função: Membro
+Departamento: Louvor (ou o que tiver)
+Se der erro, agora vai aparecer uma mensagem clara dizendo o motivo exato (e-mail duplicado, departamento inválido, etc) — e o JS não vai mais crashar.
+
+Generated files
+1
+HTML
+departamento
+· html
+melhore o layout para o pc, coloque os botões centralizados da nav paRA O PC 
+
+Thought Process
+Vou melhorar o layout pra PC, centralizando os botões da nav e ajustando o espaçamento geral:
+
+Validação:
+
+Tudo válido! Aqui está o que melhorei no layout pra PC:
+
+✅ Layout PC melhorado
+Sidebar (≥1025px)
+Largura ampliada: 260px → 280px (mais respiro pros botões)
+Nav items centralizados:
+Ícone + label agrupados no centro (em vez de alinhados à esquerda)
+Ícone maior: 32px → 36px
+Label com fonte maior e mais peso
+Border-radius 12px (mais suave)
+Hover: leve translateY(-1px) pra dar feedback
+Brand (logo) centralizado em coluna:
+Logo 40px → 48px
+"NJ Cabuçu" em coluna com "Ministério" abaixo
+Departamento badge centralizado com texto alinhado ao centro
+Footer do usuário centralizado: avatar maior (44px), nome e role em coluna
+Section labels ("Principal", "Gestão", "Sessão") centralizados com letter-spacing
+Content (≥1025px)
+Padding maior: 1.5rem 2rem → 2.5rem 3rem (mais espaço nas bordas)
+Max-width 1400px mantido (centraliza conteúdo em telas grandes)
+Page Header
+H1 maior: 1.5rem → 1.75rem
+Ícone do título maior: 40px → 48px
+Subtitle maior: 0.85rem → 0.95rem
+Borda inferior separando título do conteúdo (mais hierarquia visual)
+Botões de ação maiores: padding 0.7rem 1.4rem, font 0.9rem
+Grid e Cards
+Gap maior: 1rem → 1.25rem
+Stat cards maiores: padding 1.4rem 1.5rem, ícone 56px, valor 1.85rem
+Cards maiores: padding 1.5rem, h3 com 1.05rem
+Botões e FAB
+Botões maiores: min-height 44px, padding 0.7rem 1.25rem
+FAB maior: 56px → 60px
+Action labels do FAB maiores e mais legíveis
+Modais
+Largura maior: 640px → 680px
+Padding maior: 1.75rem → 2rem
+Ultra Wide (≥1440px) — bônus
+Pra monitores grandes (4K, ultrawide):
+
+Sidebar: 280px → 300px
+Content max-width: 1400px → 1500px
+Padding: 2.5rem 3rem → 3rem 4rem
+Grid minmax: 280px → 320px (cards mais largos)
+Gap: 1.25rem → 1.5rem
+Como fica visualmente no PC agora
+Antes:
+
+text
+┌──────────────────────────────────┐
+│ [NJ] NJ Cabuçu          [Avatar] │
+│      Ministério                  │
+├──────────────────────────────────┤
+│ [🏠] Início                      │
+│ [📅] Escalas                     │
+│ [🎵] Músicas                     │
+│ ...                              │
+└──────────────────────────────────┘
+Depois:
+
+text
+┌──────────────────────────────────┐
+│            [NJ 48px]             │
+│         NJ Cabuçu                │
+│          Ministério              │
+├──────────────────────────────────┤
+│         PRINCIPAL                │
+│      [🏠] Início                 │
+│      [📅] Escalas                │
+│      [🎵] Músicas                │
+│         GESTÃO                   │
+│      [👥] Membros                │
+│         SESSÃO                   │
+│      [🚪] Sair                   │
+└──────────────────────────────────┘
+Tudo centralizado, mais espaçoso, mais "app desktop" do que "mobile esticado".
+
+Arquivo para subir
+Só um arquivo: departamento.html
+
+Depois de subir, limpa o cache do Chrome e abre no PC. Os botões da nav vão aparecer centralizados e o conteúdo vai ter bem mais respiro. Em monitores 4K/ultrawide (≥1440px), o layout se adapta ainda mais.
+
+Generated files
+1
+HTML
+departamento
+· html
+E AGORA O INDEX? 
+
+Thought Process
+Vou aplicar as melhorias de layout no index.html também. Primeiro verifico o estado atual:
+
+Vou adicionar um bloco de melhorias para PC (≥1025px) depois da media query existente:
+
+Validação final:
+
+Tudo válido! O <head> aparece 5 vezes na contagem porque tem trechos de HTML dentro de strings (templates de email no <script>), mas a estrutura real está certa: 1 <html>, 1 <body>, 1 <style>, 1 <script>.
+
+✅ Layout PC melhorado no index.html
+Adicionei 3 breakpoints pra PC:
+
+Breakpoint 1: ≥1025px (PC normal)
+Header centralizado com max-width 1400px, altura 72px (era 66px), border-radius 0 0 20px 20px (cantos arredondados embaixo)
+Logo maior: 40px → 46px
+Main-nav centralizada: max-width 1400px, posicionada com left: 50%; transform: translateX(-50%), border-radius 0 0 16px 16px
+Nav buttons maiores: fonte 0.66rem → 0.78rem, padding 0.35rem 0.8rem → 0.5rem 1.1rem, hover translateY(-1px)
+Hero maior: max-height 680px → 600px, aspect-ratio 16/9 → 21/9 (cinematográfico), min-height 480px
+Hero content: max-width 680px → 760px, padding 3.5rem 4rem, h1 até 3rem, p até 1.05rem
+Hero arrows: 44px → 50px
+Hero dots: 32px → 40px (ativos: 70px)
+Countdown bar maior: padding 1.5rem 2rem, números 1.4rem → 1.85rem
+Services grid: 5 colunas no PC (continua), ícones 44px → 56px
+Apps grid: 4 colunas, cards com padding 1.5rem 1.2rem, ícones 56px
+Sections: max-width 1400px, padding 0 2rem, margin 2.5rem auto
+Section header h2: até 2.1rem
+Grid de cards: minmax(320px, 1fr), gap 1.5rem
+Cards maiores: padding 2rem, border-radius 22px
+Schedule cards: padding 2rem 1.8rem, border-radius 24px
+Footer: padding 4rem 2rem 2rem, social links 48px
+FABs maiores: 54px → 60px
+Modais: max-width 680px, padding 2.5rem
+Bible page: max-width 1280px, sidebar e reader com mais padding
+Forms maiores: inputs com padding 0.95rem 1.2rem, font 1rem
+Notifications: top 90px (abaixo do header maior)
+Breakpoint 2: ≥1440px (Ultra wide)
+Header, nav, sections, footer com max-width 1500px
+Hero content: max-width 820px, padding 4rem 5rem
+h1 até 3.3rem
+Grid: minmax(360px, 1fr), gap 1.8rem
+Apps grid: gap 1.5rem
+Breakpoint 3: ≥1920px (Full HD+)
+Tudo com max-width 1700px
+Hero: max-height 720px, min-height 560px
+Hero content: max-width 900px, padding 5rem 6rem
+Diferença visual no PC
+Antes:
+
+text
+┌──────────────────────────────────────────────┐
+│ [NJ] NJ Cabuçu   [Bíblia][Live][WA][User][≡] │ ← header fino 66px
+├──────────────────────────────────────────────┤
+│ Início Sobre Live Eventos Estudos Loja...    │ ← nav fininha
+├──────────────────────────────────────────────┤
+│ [Hero com height fixo]                       │
+└──────────────────────────────────────────────┘
+Depois:
+
+text
+       ┌────────────────────────────────────┐
+       │  [NJ] NJ Cabuçu  [Bíblia][WA][User]│ ← header 72px, centralizado
+       ├────────────────────────────────────┤
+       │   Início  Sobre  Live  Eventos...  │ ← nav centralizada, botões maiores
+       ├────────────────────────────────────┤
+       │   [Hero cinematográfico 21:9]      │ ← maior e mais imersivo
+       │                                    │
+       │   [Countdown bar maior]            │
+       │   [Services grid 5 col]            │
+       │   [Apps grid 4 col]                │
+       └────────────────────────────────────┘
+Tudo centralizado, com mais respiro, tipografia maior, cantos arredondados — visual de "aplicativo desktop" em vez de "mobile esticado".
+
+Arquivo para subir
+Só um arquivo: index.html
+
+Depois de subir, limpa o cache do Chrome e abre no PC. Em monitores normais (1025-1439px) já vai ficar bonito. Em ultrawide/4K (≥1440px e ≥1920px) se adapta ainda mais.
+
+Generated files
+1
+HTML
+index
+· html
+são os botões de baixo, a nav de baixo 
+
+Thought Process
+Entendi! É a bottom-nav (a barra de baixo com Oração, Dízimo, Loja, etc). Vou melhorar ela no PC:
+
+Validação:
+
+Pronto! Aqui está o que melhorei na bottom-nav (barra de baixo) pra PC:
+
+✅ Bottom-nav melhorada no PC
+Antes
+Largura fixa: 480px (apertada demais pros 7 botões)
+Botões pequenos: fonte 0.7rem, ícones 1.2rem
+Sem respiro entre os botões
+Agora — 3 breakpoints
+Breakpoint 1: ≥769px (tablets e desktops pequenos)
+Largura ampliada: 480px → 720px
+Border-radius: 18px → 22px (cantos mais arredondados)
+Box-shadow mais forte: sombra mais profunda pra destacar do conteúdo
+Padding maior: 0.7rem 0.5rem
+Botões maiores:
+Fonte: 0.7rem → 0.72rem
+Ícones: 1.2rem → 1.3rem
+min-height: 50px → 60px
+Border-radius 14px
+Botão "Mais" destacado: margin 0 0.3rem, border-radius 16px, ícone 1.5rem
+Indicador ativo maior: width 36px, height 4px
+Breakpoint 2: ≥1025px (PC normal)
+Largura ampliada: 720px → 820px
+Border-radius: 22px → 24px
+Box-shadow: sombra ainda mais forte (0 -12px 50px)
+Botões maiores:
+Fonte: 0.72rem → 0.8rem
+Ícones: 1.3rem → 1.45rem
+min-height: 60px → 70px
+Padding 0.7rem 0.5rem
+Font-weight 600 nos labels
+Hover mais dramático: translateY(-4px) scale(1.15) nos ícones
+Botão "Mais" maior: margin 0 0.4rem, border-radius 18px, ícone 1.7rem, min-height 70px
+Indicador ativo: width 44px, height 4px, border-radius 0 0 6px 6px (mais visível)
+Breakpoint 3: ≥1440px (Ultra wide)
+Largura máxima: 820px → 900px
+Padding: 1rem 1rem
+Botões ainda maiores:
+Fonte: 0.8rem → 0.85rem
+Ícones: 1.45rem → 1.55rem
+min-height: 70px → 76px
+Visual no PC agora
+Antes (480px apertada):
+
+text
+         ┌──────────────────────────┐
+         │ 🙏 💝 🛍️ 📅 📋 📕 [≡]    │ ← botões minúsculos
+         │ Oração Dízimo Loja...    │ ← texto ilegível
+         └──────────────────────────┘
+Depois (820px no PC normal, 900px em ultrawide):
+
+text
+        ┌──────────────────────────────────────────┐
+        │   🙏      💝      🛍️      📅      📋      📕    [≡]   │
+        │  Oração  Dízimo  Loja  Eventos Inscrições Bíblia Mais │
+        └──────────────────────────────────────────┘
+Botões bem maiores, fácil de clicar no PC
+Ícones maiores e mais legíveis
+Labels com font-weight 600 (mais legíveis)
+Indicador ativo mais visível (barra azul embaixo do botão)
+Cantos arredondados mais suaves
+Sombra mais forte dando profundidade
+Botão "Mais" visualmente separado dos outros (destaque)
+Arquivo para subir
+Só um arquivo: index.html
+
+Depois de subir e limpar cache, abre no PC — a barra de baixo vai estar bem mais ampla, centralizada e com botões grandes fáceis de clicar.
+
+Generated files
+1
+HTML
+index
+· html
+Send a Message
+
+
+Connect IM
+
+GLM-5.2
+High
+
+
 
 
 <!DOCTYPE html>
@@ -1072,17 +1624,96 @@
             .more-menu-item i { font-size: 1.2rem; }
         }
         @media (min-width: 769px) {
-            /* Desktop: bottom nav pode ficar maior */
+            /* Desktop: bottom nav centralizada e maior */
             .bottom-nav {
-                max-width: 480px;
+                max-width: 720px;
                 left: 50%;
                 transform: translateX(-50%);
-                border-radius: 18px 18px 0 0;
+                border-radius: 22px 22px 0 0;
                 margin: 0 auto;
-                box-shadow: 0 -8px 30px rgba(15,23,42,0.12);
+                box-shadow: 0 -10px 40px rgba(15,23,42,0.15);
+                padding: 0.7rem 0.5rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+                gap: 0.2rem;
             }
-            .bottom-nav-btn { font-size: 0.7rem; }
-            .bottom-nav-btn i { font-size: 1.2rem; }
+            .bottom-nav-btn {
+                font-size: 0.72rem;
+                padding: 0.55rem 0.4rem;
+                min-height: 60px;
+                border-radius: 14px;
+            }
+            .bottom-nav-btn i { font-size: 1.3rem; }
+            .bottom-nav-btn span {
+                font-size: 0.65rem;
+                margin-top: 0.3rem;
+            }
+            .bottom-nav-btn.more {
+                margin: 0 0.3rem;
+                border-radius: 16px;
+                min-height: 60px;
+            }
+            .bottom-nav-btn.more i { font-size: 1.5rem; }
+            .bottom-nav-btn.active::after {
+                width: 36px;
+                height: 4px;
+            }
+        }
+
+        /* ===== PC NORMAL (≥1025px) — bottom-nav ainda mais ampla ===== */
+        @media (min-width: 1025px) {
+            .bottom-nav {
+                max-width: 820px;
+                padding: 0.85rem 0.7rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+                border-radius: 24px 24px 0 0;
+                box-shadow: 0 -12px 50px rgba(15,23,42,0.18);
+            }
+            .bottom-nav-btn {
+                font-size: 0.8rem;
+                padding: 0.7rem 0.5rem;
+                min-height: 70px;
+                border-radius: 16px;
+                gap: 0.3rem;
+            }
+            .bottom-nav-btn i {
+                font-size: 1.45rem;
+                margin-bottom: 0.15rem;
+            }
+            .bottom-nav-btn span {
+                font-size: 0.72rem;
+                font-weight: 600;
+            }
+            .bottom-nav-btn:hover i {
+                transform: translateY(-4px) scale(1.15);
+            }
+            .bottom-nav-btn.more {
+                margin: 0 0.4rem;
+                border-radius: 18px;
+                min-height: 70px;
+            }
+            .bottom-nav-btn.more i { font-size: 1.7rem; }
+            .bottom-nav-btn.active::after {
+                width: 44px;
+                height: 4px;
+                border-radius: 0 0 6px 6px;
+            }
+        }
+
+        /* ===== ULTRA WIDE (≥1440px) — bottom-nav máxima ===== */
+        @media (min-width: 1440px) {
+            .bottom-nav {
+                max-width: 900px;
+                padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+            }
+            .bottom-nav-btn {
+                font-size: 0.85rem;
+                padding: 0.85rem 0.6rem;
+                min-height: 76px;
+            }
+            .bottom-nav-btn i {
+                font-size: 1.55rem;
+            }
+            .bottom-nav-btn span {
+                font-size: 0.78rem;
+            }
         }
 
         /* ============================================

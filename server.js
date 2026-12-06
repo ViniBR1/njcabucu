@@ -3768,6 +3768,165 @@ app.put('/api/worship-scales/:id/songs', auth, async (req, res) => {
             RETURNING *
         `;
         if (result.length === 0) return res.status(404).json({ error: 'Escala não encontrada' });
+
+        const escala = result[0];
+
+        // ===== Notifica todos os escalados que as músicas foram adicionadas =====
+        // Busca dados completos da escala (nomes + IDs do líder, ministro e músicos)
+        try {
+            const scaleRows = await sql`
+                SELECT ws.*, u1.name as leader_name, u2.name as minister_name, u2.email as minister_email
+                FROM worship_scales ws
+                LEFT JOIN users u1 ON ws.leader_id = u1.id
+                LEFT JOIN users u2 ON ws.minister_id = u2.id
+                WHERE ws.id = ${escala.id}
+            `;
+            const fullScale = scaleRows[0];
+
+            // Busca departamento
+            let deptName = 'Departamento';
+            try {
+                const dept = await sql`SELECT name FROM departments WHERE id = ${fullScale.department_id}`;
+                if (dept.length > 0) deptName = dept[0].name;
+            } catch {}
+
+            // Lista de músicas (array de strings ou objetos)
+            const songsList = Array.isArray(songs) ? songs : [];
+
+            // IDs escalados
+            let musicianIds = [];
+            try {
+                musicianIds = typeof fullScale.musician_ids === 'string'
+                    ? JSON.parse(fullScale.musician_ids)
+                    : (Array.isArray(fullScale.musician_ids) ? fullScale.musician_ids : []);
+            } catch {}
+
+            const idsEscalados = [fullScale.leader_id, fullScale.minister_id, ...musicianIds].filter(Boolean);
+
+            // Busca dados completos dos escalados (nome + email)
+            const membrosEscalados = idsEscalados.length > 0
+                ? await sql`SELECT id, name, email FROM users WHERE id = ANY(${idsEscalados})`
+                : [];
+
+            // Data formatada
+            const eventDate = new Date(fullScale.event_date);
+            const dataCurta = eventDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+            const horaCurta = eventDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            // Formata lista de músicas pra push (primeiras 3)
+            const songsPreview = songsList.slice(0, 3).map(s => typeof s === 'string' ? s : (s.title || s)).join(', ');
+            const songsLabel = songsList.length === 0
+                ? 'Músicas removidas da escala'
+                : `${songsList.length} música(s) adicionada(s)${songsPreview ? ': ' + songsPreview : ''}`;
+
+            // ===== Envia PUSH pra todos os escalados (exceto quem adicionou as músicas) =====
+            membrosEscalados.forEach(membro => {
+                if (membro.id === req.user.id) return; // não notifica quem fez a ação
+                enviarPushParaUsuario(membro.id,
+                    '🎵 Músicas na escala!',
+                    `${songsLabel} · ${dataCurta} às ${horaCurta} · ${deptName}`,
+                    { url: '/departamento', section: 'minhas-escalas', scale_id: escala.id }
+                ).catch(() => {});
+            });
+
+            // ===== Envia EMAIL pra todos os escalados com a lista completa de músicas =====
+            if (transporter && songsList.length > 0) {
+                const eventDateFull = new Date(fullScale.event_date);
+                const dataFormatada = eventDateFull.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const horaFormatada = eventDateFull.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                // Equipe do dia
+                const equipeList = [];
+                if (fullScale.leader_name) equipeList.push({ nome: fullScale.leader_name, papel: '👑 Líder' });
+                if (fullScale.minister_name) equipeList.push({ nome: fullScale.minister_name, papel: '🎤 Ministro' });
+                for (const mid of musicianIds) {
+                    const m = membrosEscalados.find(mu => mu.id === mid);
+                    if (m) equipeList.push({ nome: m.name, papel: '🎸 Músico', email: m.email });
+                }
+
+                const emailsEnviados = new Set();
+                for (const membro of membrosEscalados) {
+                    const email = membro.email;
+                    if (!email || !email.includes('@')) continue;
+                    if (emailsEnviados.has(email)) continue;
+                    emailsEnviados.add(email);
+
+                    const html = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <style>
+                            body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333; background: #f5f7fa; }
+                            .container { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+                            .header { background: linear-gradient(135deg, #0D47A1, #1565C0); color: #fff; padding: 30px; text-align: center; }
+                            .header h1 { margin: 0; font-size: 24px; }
+                            .header p { margin: 8px 0 0; opacity: 0.9; font-size: 13px; }
+                            .content { padding: 30px; }
+                            .songs-box { background: #e3f2fd; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid #0D47A1; }
+                            .songs-list { list-style: none; padding: 0; margin: 0; }
+                            .songs-list li { background: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 6px; font-size: 14px; border-left: 3px solid #0D47A1; }
+                            .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+                            .team-list { list-style: none; padding: 0; margin: 0; }
+                            .team-list li { padding: 6px 14px; margin-bottom: 4px; font-size: 14px; background: #f8fafc; border-radius: 6px; }
+                            .footer { text-align: center; padding: 20px; background: #f8f9fa; font-size: 12px; color: #888; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="header">
+                                <h1>🎵 Músicas Adicionadas</h1>
+                                <p>${deptName} - NJ Cabuçu</p>
+                            </div>
+                            <div class="content">
+                                <p>Olá, <strong>${membro.name}</strong>!</p>
+                                <p>As músicas para o próximo culto foram definidas. Confira abaixo:</p>
+                                <div class="songs-box">
+                                    <strong style="color: #0D47A1; display: block; margin-bottom: 10px;">🎶 Músicas da Escala</strong>
+                                    <ul class="songs-list">
+                                        ${songsList.map(s => `<li>${typeof s === 'string' ? s : (s.title || s)}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div class="info-row"><span style="font-weight: 600;">📅 Data</span><span>${dataFormatada}</span></div>
+                                <div class="info-row"><span style="font-weight: 600;">🕐 Hora</span><span>${horaFormatada}</span></div>
+                                ${fullScale.leader_name ? `<div class="info-row"><span style="font-weight: 600;">👑 Líder</span><span>${fullScale.leader_name}</span></div>` : ''}
+                                ${fullScale.minister_name ? `<div class="info-row"><span style="font-weight: 600;">🎤 Ministro</span><span>${fullScale.minister_name}</span></div>` : ''}
+                                ${fullScale.palette ? `<div class="info-row"><span style="font-weight: 600;">🎨 Paleta</span><span>${fullScale.palette}</span></div>` : ''}
+                                ${fullScale.rehearsal ? '<div style="color: #16a34a; font-weight: 700; margin-top: 10px;"><i class="fas fa-microphone"></i> COM ENSAIO</div>' : ''}
+                                ${equipeList.length > 0 ? `
+                                    <div style="font-weight: 700; color: #0D47A1; margin: 20px 0 10px; padding-bottom: 8px; border-bottom: 2px solid #e3f2fd;">👥 Equipe do Dia</div>
+                                    <ul class="team-list">
+                                        ${equipeList.map(e => `<li><strong>${e.papel}</strong> - ${e.nome}</li>`).join('')}
+                                    </ul>
+                                ` : ''}
+                            </div>
+                            <div class="footer">
+                                <p>NJ Cabuçu - Igreja Nova Jerusalém</p>
+                                <p>Este é um email automático.</p>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                    `;
+
+                    transporter.sendMail({
+                        from: `"NJ Cabuçu" <${process.env.EMAIL_USER}>`,
+                        to: email,
+                        subject: `🎵 Músicas definidas — ${dataFormatada.split(',')[0]} às ${horaFormatada}`,
+                        html: html
+                    }).then(() => {
+                        console.log(`📧 Email de músicas enviado para ${email}`);
+                    }).catch(err => {
+                        console.error(`❌ Erro email músicas ${email}:`, err.message);
+                    });
+                }
+            }
+
+            console.log(`🔔 Notificações de músicas enviadas para ${membrosEscalados.length - 1} escalado(s)`);
+        } catch (notifErr) {
+            console.error('⚠️ Erro ao notificar músicas:', notifErr.message);
+        }
+
         res.json(result[0]);
     } catch (error) {
         res.status(500).json({ error: error.message });

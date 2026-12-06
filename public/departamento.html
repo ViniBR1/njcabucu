@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1487,6 +1488,210 @@
             .topbar { display: none !important; }
             .sidebar-close { display: none !important; }
             .sidebar-overlay { display: none !important; }
+
+            /* ===== SIDEBAR MAIS AMPLA NO PC ===== */
+            .sidebar { width: 280px; }
+            .main { margin-left: 280px; }
+
+            /* ===== NAV ITEMS CENTRALIZADOS NO PC ===== */
+            .nav-item {
+                justify-content: center;
+                text-align: center;
+                padding: 0.85rem 0.6rem;
+                border-radius: 12px;
+                gap: 0.5rem;
+            }
+            .nav-item .nav-icon {
+                margin: 0 auto;
+                width: 36px;
+                height: 36px;
+                font-size: 0.95rem;
+            }
+            .nav-item .nav-label {
+                text-align: center;
+                font-size: 0.82rem;
+                font-weight: 600;
+            }
+            .nav-item.active {
+                box-shadow: 0 4px 14px rgba(13, 71, 161, 0.25);
+            }
+            .nav-item:hover {
+                transform: translateY(-1px);
+            }
+
+            /* ===== SEÇÃO LABEL CENTRALIZADA ===== */
+            .nav-section-label {
+                text-align: center;
+                padding: 1rem 0.5rem 0.4rem;
+                font-size: 0.68rem;
+                letter-spacing: 1px;
+            }
+
+            /* ===== BRAND CENTRALIZADO ===== */
+            .sidebar-brand {
+                justify-content: center;
+                text-align: center;
+                padding: 1.5rem 1rem 1.25rem;
+                flex-direction: column;
+                gap: 0.6rem;
+            }
+            .sidebar-brand .logo-icon {
+                width: 48px;
+                height: 48px;
+                border-radius: 14px;
+                font-size: 1.2rem;
+            }
+            .sidebar-brand-text { align-items: center; }
+            .sidebar-brand-text strong { font-size: 1.05rem; }
+            .sidebar-brand-text small { font-size: 0.75rem; }
+
+            /* ===== DEPT BADGE CENTRALIZADO ===== */
+            .sidebar-dept {
+                text-align: center;
+                margin: 1rem 1.25rem 0.75rem;
+                padding: 1rem 0.75rem;
+            }
+            .sidebar-dept-name {
+                justify-content: center;
+                font-size: 1.05rem;
+            }
+            .sidebar-dept-role {
+                text-align: center;
+                margin-top: 0.3rem;
+            }
+
+            /* ===== FOOTER USER CENTRALIZADO ===== */
+            .sidebar-user {
+                justify-content: center;
+                text-align: center;
+                flex-direction: column;
+                gap: 0.4rem;
+                padding: 0.85rem 0.5rem 1rem;
+            }
+            .sidebar-user-avatar {
+                width: 44px;
+                height: 44px;
+                font-size: 0.95rem;
+            }
+            .sidebar-user-info { align-items: center; }
+            .sidebar-user-info strong { font-size: 0.92rem; }
+            .sidebar-user-info small { font-size: 0.74rem; }
+
+            .sidebar-footer .btn {
+                justify-content: center;
+                padding: 0.7rem 0.85rem;
+            }
+
+            /* ===== CONTENT COM MAIS RESPIRO NO PC ===== */
+            .content {
+                padding: 2.5rem 3rem 6rem;
+                max-width: 1400px;
+            }
+
+            /* ===== PAGE HEADER MELHORADO ===== */
+            .page-header {
+                margin-bottom: 2rem;
+                padding-bottom: 1.25rem;
+                border-bottom: 1px solid var(--border);
+            }
+            .page-header h1 {
+                font-size: 1.75rem;
+            }
+            .page-header h1 i {
+                width: 48px;
+                height: 48px;
+                font-size: 1.2rem;
+            }
+            .page-header .subtitle {
+                font-size: 0.95rem;
+                margin-top: 0.4rem;
+            }
+            .page-header-actions .btn {
+                padding: 0.7rem 1.4rem;
+                font-size: 0.9rem;
+            }
+
+            /* ===== GRID COM GAP MAIOR ===== */
+            .grid {
+                gap: 1.25rem;
+            }
+
+            /* ===== STAT CARDS MAIORES ===== */
+            .stat-card {
+                padding: 1.4rem 1.5rem;
+            }
+            .stat-icon {
+                width: 56px;
+                height: 56px;
+                font-size: 1.4rem;
+            }
+            .stat-value {
+                font-size: 1.85rem;
+            }
+
+            /* ===== CARDS COM PADDING MAIOR ===== */
+            .card {
+                padding: 1.5rem;
+            }
+            .card h3 {
+                font-size: 1.05rem;
+                margin-bottom: 1.1rem;
+            }
+            .card h3 i {
+                width: 36px;
+                height: 36px;
+                font-size: 0.95rem;
+            }
+
+            /* ===== FAB MAIOR NO PC ===== */
+            .fab-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1.35rem;
+            }
+            .fab-action {
+                padding: 0.6rem 0.75rem 0.6rem 1.15rem;
+            }
+            .fab-action-label {
+                font-size: 0.88rem;
+            }
+            .fab-action-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+
+            /* ===== MODAL MAIOR NO PC ===== */
+            .modal-content {
+                max-width: 680px;
+                padding: 2rem;
+            }
+
+            /* ===== BUTTONS MAIORES ===== */
+            .btn {
+                padding: 0.7rem 1.25rem;
+                font-size: 0.9rem;
+                min-height: 44px;
+            }
+            .btn-sm {
+                padding: 0.5rem 0.9rem;
+                font-size: 0.82rem;
+                min-height: 36px;
+            }
+        }
+
+        /* ===== ULTRA WIDE (1440px+) — ainda mais espaçoso ===== */
+        @media (min-width: 1440px) {
+            .sidebar { width: 300px; }
+            .main { margin-left: 300px; }
+            .content {
+                max-width: 1500px;
+                padding: 3rem 4rem 6rem;
+            }
+            .grid {
+                grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+                gap: 1.5rem;
+            }
         }
 
         /* Botão esconder quando não permitido */
@@ -1714,7 +1919,7 @@
                     <select id="scaleMusicians" multiple style="display:none;"></select>
 
                     <div class="form-group" style="margin-top:1rem;">
-                        <label><i class="fas fa-music"></i> Músicas</label>
+                        <label><i class="fas fa-music"></i> Músicas <span style="color:var(--text-muted);font-weight:400;font-size:0.78rem;">(opcional — o ministro pode adicionar depois)</span></label>
                         <div class="music-checkbox-grid" id="musicCheckboxGrid"></div>
                     </div>
 
@@ -3100,7 +3305,9 @@
         const musicIds = getSelectedMusicIds().map(id => parseInt(id));
 
         if (!date) { showNotification('Selecione a data do culto!', 'error'); return; }
-        if (!musicIds.length) { showNotification('Selecione pelo menos uma música!', 'error'); return; }
+        // ===== MÚSICAS SÃO OPCIONAIS =====
+        // O líder cria a escala e o ministro adiciona as músicas depois.
+        // Não bloquear mais a criação sem música.
 
         const availableIds = new Set(availableMembers.map(m => m.id));
         const invalidMusicians = musicians.filter(id => !availableIds.has(id));
@@ -3142,10 +3349,11 @@
 
             // Calcula quantos membros foram escalados para feedback
             const totalEscalados = (minister ? 1 : 0) + musicians.length + 1; // +1 = líder
-            showNotification(
-                `✅ Escala criada! 📧 Email sendo enviado para ${totalEscalados} membro(s) escalado(s)...`,
-                'success'
-            );
+            const temMusicas = musicIds.length > 0;
+            const msg = temMusicas
+                ? `✅ Escala criada! 📧 Email + 🔔 Push enviados para ${totalEscalados} membro(s) escalado(s)`
+                : `✅ Escala criada sem músicas! 🎤 O ministro poderá adicionar as músicas depois. 📧 Email + 🔔 Push enviados para ${totalEscalados} membro(s)`;
+            showNotification(msg, 'success');
 
             // Aguarda 3 segundos e mostra mensagem de confirmação de envio
             setTimeout(async () => {
